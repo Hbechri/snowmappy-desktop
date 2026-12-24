@@ -37,6 +37,7 @@
 <header class="nav" id="top">
   <div class="nav__bar wrap">
     <a class="wordmark" href="#top"><img src="img/mark.png" alt="" width="26" height="26">SnowMapPy</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Sections of this page"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     <nav class="nav__links" id="nav-links" aria-label="On this page">
       <a href="#method">Method</a>
       <a href="#app">The app</a>
@@ -46,7 +47,6 @@
       <a href="guide/">Guide</a>
     </nav>
     <a class="btn btn--primary btn--small nav__cta" href="{{download}}">Download</a>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Sections of this page"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
   </div>
 </header>
 
@@ -90,10 +90,10 @@
     <div class="why">
       <figure class="why__photo" data-reveal>
         <img src="img/photo-f49070497-1280.webp" srcset="img/photo-f49070497-960.webp 960w, img/photo-f49070497-1280.webp 1280w, img/photo-f49070497.webp 1920w" sizes="(min-width: 960px) 60vw, 100vw" width="1280" height="321" loading="lazy" decoding="async" alt="A snow-streaked mountain ridge under a heavy deck of cloud">
-        <figcaption>What a satellite sees on a winter day: more cloud than snow</figcaption>
+        <figcaption>On a day like this, a satellite sees the cloud, not the snow beneath it</figcaption>
       </figure>
       <div class="why__answer" data-reveal>
-        <p>SnowMapPy rebuilds the hidden pixels from what was actually observed: the second satellite, the terrain, and the days around it.</p>
+        <p>SnowMapPy rebuilds the hidden pixels from what was actually observed: the second satellite, the terrain, and the days before and after.</p>
         <a class="more more--light" href="#method">How the method works<svg aria-hidden="true"><use href="#i-right"/></svg></a>
       </div>
       <dl class="why__facts" data-reveal>
@@ -166,7 +166,7 @@
       </div>
     </div>
 
-    <p class="fine">This is the published method, and the app reproduces its values bit for bit. It was made for mountains: pixels below 1,000&nbsp;m are written as 0, snow-free, whatever the satellites saw. The elevation it needs covers the land from 56&deg;&nbsp;S to 60&deg;&nbsp;N. A pixel with no clear view anywhere in its six-day window stays empty.</p>
+    <p class="fine">This is the published method, and the app reproduces its values bit for bit. It was made for mountains: pixels below 1,000&nbsp;m are written as 0, snow-free, whatever the satellites saw. The elevation it needs covers the land from 56&deg;&nbsp;S to 60&deg;&nbsp;N. A pixel with no clear view anywhere in its six-day window stays empty. The Terra satellite stopped on 1&nbsp;December 2026: for later days the same steps start from Aqua alone, with more gaps to fill.</p>
   </div>
 </section>
 
@@ -236,7 +236,7 @@
         <div class="move__text" data-reveal>
           <span class="move__n">4</span>
           <h3>Keep it up to date</h3>
-          <p>For a season still under way, leave the end date open. The result grows in the same Zarr store as Earth Engine adds days, with no gap, and the latest days are redone so that late images still count. SnowMapPy checks every 6 hours from its icon by the clock and tells you once when new days are in.</p>
+          <p>For a season still under way, turn on Keep up to date: the run then has no end date. The result grows in the same Zarr store as Earth Engine adds days, with no gap, and the latest days are redone so that late images still count. SnowMapPy checks every 6 hours from its icon by the clock and tells you once when new days are in.</p>
         </div>
         <a class="shot shot--bare" href="app/card-kept.webp" data-reveal><img data-shot="card-kept" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="The Dates card of a new run in SnowMapPy with Keep up to date turned on: a start date, no end date, and a note that the result follows the newest MODIS day and is checked for new days every 6 hours"></a>
       </li>

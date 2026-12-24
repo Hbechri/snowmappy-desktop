@@ -1,6 +1,7 @@
 // Development only: a stand-in for the backend, so the screens can be opened in a browser
 // (`npm run dev`) without the app. Nothing here computes anything; a started run just counts.
 import type { Account, Backend, Follow, Inputs, Notice, Request, Result, Run, UpdateLine } from "./api";
+import { daysBetween } from "./format";
 
 /** Stand-in winter: 0 in summer, 1 in mid-winter, for a series that starts in September. */
 const season = (i: number) => Math.max(0, Math.sin(((i % 365) - 60) / 58)) ** 2;
@@ -116,6 +117,10 @@ let picks = 0;
 const ended = new URLSearchParams(location.search).has("ended"); // ?ended: Google has ended the sign-in
 let account: Account = { configured: true, signed_in: false, email: ended ? "someone@example.com" : null, project: ended ? "my-snow-project" : null, own_client: false, client_project: null };
 const written = (path: string) => runs.find((r) => r.output === path)?.written ?? 361;
+const firstDay = (path: string) => {
+  const run = runs.find((r) => r.output === path);
+  return run?.first_day ?? plus(run?.request.input.first_day ?? "2019-09-01", 3);
+};
 export const mock: Backend = {
   pickFolder: async () => "D:\\snow\\results",
   pickResult: async () => "D:\\snow\\results\\catchment_2019.zarr",
@@ -180,7 +185,7 @@ export const mock: Backend = {
   openResult: async (path) => {
     const run = runs.find((r) => r.output === path);
     const [days, written] = [run?.days_out ?? 361, run ? (run.written ?? 0) : 361];
-    const first = run?.first_day ?? plus(run?.request.input.first_day ?? "2019-09-01", 3);
+    const first = firstDay(path);
     const cloud = (i: number) => Math.round(90_000 * (0.5 + 0.45 * Math.sin(i / 3.1) * Math.cos(i / 17)));
     return {
       variable: "NDSI_Snow_Cover", dtype: "float16", rows: 512, cols: 730, bounds: [-8.9, 30.7, -7.0, 31.9], map_bounds: [-8.9, 30.7, -7.0, 31.9],
@@ -200,11 +205,12 @@ export const mock: Backend = {
       snow_km2: Array.from({ length: days }, (_, i) => 19_840 * cover(i)), fsc_km2: Array.from({ length: days }, (_, i) => 19_840 * cover(i) * 0.7 * (snow.slope ?? 1)), top: [-7.92, 31.06],
     };
   },
-  renderSnowDays: (path) => mock.renderDay(path, 150),
-  renderDay: async (_path, step, how) => {
+  renderSnowDays: (path) => mock.renderDay(path, plus(firstDay(path), 150)),
+  snowiestDay: async () => null,
+  renderDay: async (path, date, how) => {
     const canvas = new OffscreenCanvas(365, 220);
     const paint = canvas.getContext("2d")!;
-    const snow = paint.createRadialGradient(200, 100, 5, 200, 100, 30 + (how?.slope == null ? 150 : 110) * season(step));
+    const snow = paint.createRadialGradient(200, 100, 5, 200, 100, 30 + (how?.slope == null ? 150 : 110) * season(daysBetween(firstDay(path), date)));
     [...SCALE].reverse().forEach((colour, i) => snow.addColorStop(i / 4, colour));
     paint.fillStyle = snow;
     paint.fillRect(20, 10, 320, 200);
@@ -215,8 +221,12 @@ export const mock: Backend = {
     return { row: 256, col: 365, lat: +lat.toFixed(4), lon: +lon.toFixed(4), values: Array.from({ length: written(path) }, (_, i) => (i % 97 === 5 ? null : Math.round(100 * season(i)))) };
   },
   pickSave: async (_title, name) => `D:\\snow\\for_qgis\\${name}`,
-  saveGeotiff: async (_path, first, last, out) => (await wait(700), { file: out, days: last - first + 1, megabytes: +(0.9 * (last - first + 1)).toFixed(2) }),
-  saveNetcdf: async (_path, first, last, out) => (await wait(700), { file: out, days: last - first + 1, megabytes: +(1.4 * (last - first + 1)).toFixed(2) }),
+  saveGeotiff: async (_path, first, last, out) => {
+    await wait(700);
+    const days = daysBetween(first, last) + 1;
+    return { file: out, days, megabytes: +(0.9 * days).toFixed(2) };
+  },
+  saveNetcdf: (path, first, last, out) => mock.saveGeotiff(path, first, last, out),
   saveRegionCsv: async (path, _snow, _columns, _comma, out) => (await wait(400), { file: out, days: written(path) }),
   savePixelCsv: async (path, _lon, _lat, _snow, _comma, out) => ({ file: out, days: written(path) }),
   saveFscZarr: async (path, _snow, out) => (await wait(900), { file: out, days: written(path), megabytes: +(0.05 * written(path)).toFixed(1) }),

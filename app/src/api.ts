@@ -86,6 +86,8 @@ export type Run = {
   /** The first and last day of the last complete result. */
   first_day?: string;
   last_day?: string;
+  /** The id its own result has, known from the start: another one at its place is another run's. */
+  result_id?: string;
   follow?: Follow;
 };
 
@@ -100,6 +102,8 @@ export type Notice = { runs: { id: string; name: string; days: number; last: str
  * pixels, and the part of them a map can show.
  */
 export type Result = {
+  /** Its own id: another result saved in the same place since has another. */
+  id?: string | null;
   variable: string;
   dtype: string;
   rows: number;
@@ -176,8 +180,13 @@ export interface Backend {
   onRuns(changed: (runs: Run[]) => void): Promise<() => void>;
   showInFolder(path: string): Promise<void>;
   openResult(path: string): Promise<Result>;
-  /** Day `step` of a result (0 for its first day) as a PNG that fits `map_bounds`; with `snow`, as snow fraction. */
-  renderDay(path: string, step: number, snow?: Snow): Promise<Blob>;
+  /**
+   * The day `date` (ISO) of a result as a PNG that fits `map_bounds`; with `snow`, as snow fraction. Days are asked
+   * for by date: a result that has taken this one's place since refuses those it does not hold.
+   */
+  renderDay(path: string, date: string, snow?: Snow): Promise<Blob>;
+  /** The day with the largest area under snow, or null when no snow was seen. Reads every saved day. */
+  snowiestDay(path: string): Promise<string | null>;
   /** Reads every saved day: slow on a long result, and kept by the backend until the result changes. */
   regionSeries(path: string, snow: Snow): Promise<RegionSeries>;
   /** The share of its days each pixel spent under snow, as a PNG like `renderDay`. */
@@ -185,10 +194,10 @@ export interface Backend {
   pixelAt(path: string, lon: number, lat: number): Promise<Pixel>;
   /** Where to save a file, chosen in the system's dialog, or null if it was closed. */
   pickSave(title: string, name: string, kind: string, extension: string): Promise<string | null>;
-  /** Days `first` to `last` of a result (0 for its first day) as one GeoTIFF with a band per day. */
-  saveGeotiff(path: string, first: number, last: number, out: string, snow?: Snow): Promise<Saved>;
-  /** Days `first` to `last` of a result as one NetCDF file. */
-  saveNetcdf(path: string, first: number, last: number, out: string, snow?: Snow): Promise<Saved>;
+  /** The days from `first` to `last` (ISO dates, both included) of a result as one GeoTIFF with a band per day. */
+  saveGeotiff(path: string, first: string, last: string, out: string, snow?: Snow): Promise<Saved>;
+  /** The same days as one NetCDF file. */
+  saveNetcdf(path: string, first: string, last: string, out: string, snow?: Snow): Promise<Saved>;
   /** The region day by day as a CSV file: the date, then the columns asked for; with `comma`, for a spreadsheet that uses decimal commas. */
   saveRegionCsv(path: string, snow: Snow, columns: Column[], comma: boolean, out: string): Promise<Saved>;
   /** One pixel day by day as a CSV file; with `snow`, its snow fraction too. */
@@ -247,7 +256,8 @@ async function tauri(): Promise<Backend> {
     onRuns: (changed) => listen<Run[]>("jobs", (event) => changed(event.payload)),
     showInFolder: (path) => invoke("show_in_folder", { path }),
     openResult: (path) => invoke("open_store", { path }),
-    renderDay: async (path, step, snow) => new Blob([await invoke<ArrayBuffer>("render_day", { path, step, snow })], { type: "image/png" }),
+    renderDay: async (path, date, snow) => new Blob([await invoke<ArrayBuffer>("render_day", { path, date, snow })], { type: "image/png" }),
+    snowiestDay: (path) => invoke("snowiest_day", { path }),
     regionSeries: (path, snow) => invoke("region_series", { path, snow }),
     renderSnowDays: async (path, snow) => new Blob([await invoke<ArrayBuffer>("render_snow_days", { path, snow })], { type: "image/png" }),
     pixelAt: (path, lon, lat) => invoke("pixel_at", { path, lon, lat }),

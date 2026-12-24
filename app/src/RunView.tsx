@@ -1,7 +1,7 @@
 import { ChevronDown, CopyPlus, FolderOpen, History, KeyRound, RotateCw, Square, Trash2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { backend, type Run } from "./api";
-import { canResume, count, day, daysOut, followLine, isLive, moment, plusDays, resultDays, roughly, started, withDays } from "./format";
+import { AFTER_TERRA, TERRA_LAST, canResume, count, day, daysOut, followLine, isLive, moment, plusDays, resultDays, roughly, started, withDays } from "./format";
 import { Gauge, size, Stopwatch } from "./Meters";
 import { hasOutput, outputOf } from "./RunActions";
 import { Timeline } from "./Timeline";
@@ -149,7 +149,7 @@ export function RunView({ run, later, signedOut, onRun, onReuse, onDelete, onAcc
               Show in folder
             </button>
           )}
-          <OtherFormats />
+          <OtherFormats waiting={live ? !hasOutput(run) : undefined} />
           <button type="button" className="btn" onClick={onReuse}>
             <CopyPlus aria-hidden="true" />
             Edit and run again
@@ -193,7 +193,7 @@ export function RunView({ run, later, signedOut, onRun, onReuse, onDelete, onAcc
       {(saved > 0 || kept) && !later && (
         <Suspense fallback={<Opening />}>
           {/* a kept run's map is read again once an update ends, not at each block it saves */}
-          <ResultView path={output} written={kept && live ? undefined : saved} live={live && !kept} adding={live} job={run.id} follow={!!request.follow} shapefile={request.shapefile} />
+          <ResultView path={output} written={kept && live ? undefined : saved} live={live && !kept} adding={live} job={run.id} made={run.result_id} follow={!!request.follow} shapefile={request.shapefile} />
         </Suspense>
       )}
       {mapFirst && meters}
@@ -251,6 +251,11 @@ export function RunView({ run, later, signedOut, onRun, onReuse, onDelete, onAcc
             {input.source === "earth_engine"
               ? "Downloaded from Earth Engine while the run computes"
               : `Saved on this computer: ${count(input.rows ?? 0)} × ${count(input.cols ?? 0)} pixels, ${input.aqua ? "Terra and Aqua" : "Terra only"}`}
+            {input.source === "earth_engine" && plusDays(last, 2) > TERRA_LAST && (
+              <Info about="the satellites">
+                <p>{AFTER_TERRA}</p>
+              </Info>
+            )}
           </dd>
           <dt>Temporal correction</dt>
           <dd>{METHOD[request.method]}</dd>

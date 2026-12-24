@@ -3951,7 +3951,7 @@ dependencies = [
 [[package]]
 name = "snowmappy-core"
 version = "1.0.0"
-source = "git+https://github.com/haytamelyo/SnowMapPy?rev=949843d5e35e25ed24338c04a434644f01794cc5#949843d5e35e25ed24338c04a434644f01794cc5"
+source = "git+https://github.com/haytamelyo/SnowMapPy?rev=4f4aedf3a72dbeb79e1b0e22bd94a72561753103#4f4aedf3a72dbeb79e1b0e22bd94a72561753103"
 dependencies = [
  "crc32c",
  "half",
@@ -3965,7 +3965,7 @@ dependencies = [
 [[package]]
 name = "snowmappy-ee"
 version = "1.0.0"
-source = "git+https://github.com/haytamelyo/SnowMapPy?rev=949843d5e35e25ed24338c04a434644f01794cc5#949843d5e35e25ed24338c04a434644f01794cc5"
+source = "git+https://github.com/haytamelyo/SnowMapPy?rev=4f4aedf3a72dbeb79e1b0e22bd94a72561753103#4f4aedf3a72dbeb79e1b0e22bd94a72561753103"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -3986,7 +3986,7 @@ dependencies = [
 [[package]]
 name = "snowmappy-jobs"
 version = "1.0.0"
-source = "git+https://github.com/haytamelyo/SnowMapPy?rev=949843d5e35e25ed24338c04a434644f01794cc5#949843d5e35e25ed24338c04a434644f01794cc5"
+source = "git+https://github.com/haytamelyo/SnowMapPy?rev=4f4aedf3a72dbeb79e1b0e22bd94a72561753103#4f4aedf3a72dbeb79e1b0e22bd94a72561753103"
 dependencies = [
  "flate2",
  "half",
@@ -4002,7 +4002,7 @@ dependencies = [
 [[package]]
 name = "snowmappy-mcp"
 version = "1.0.0"
-source = "git+https://github.com/haytamelyo/SnowMapPy?rev=949843d5e35e25ed24338c04a434644f01794cc5#949843d5e35e25ed24338c04a434644f01794cc5"
+source = "git+https://github.com/haytamelyo/SnowMapPy?rev=4f4aedf3a72dbeb79e1b0e22bd94a72561753103#4f4aedf3a72dbeb79e1b0e22bd94a72561753103"
 dependencies = [
  "base64 0.22.1",
  "rmcp",

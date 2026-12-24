@@ -2,14 +2,13 @@ import { Check, Eraser, KeyRound, Play, TriangleAlert, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Geometry } from "geojson";
 import { backend, type Account, type Method, type Region, type Run, type Spatial } from "./api";
-import { count, day, degrees, plusDays } from "./format";
+import { AFTER_TERRA, TERRA_LAST, count, day, daysBetween, degrees, plusDays } from "./format";
 import { DateField } from "./Calendar";
 import { Info, Long, Message, defaults } from "./ui";
 
 /** MODIS Terra starts on 2000-02-24; a run needs 6 days at least (3 before and 2 after each day). */
 const FIRST = "2000-02-24";
 const today = () => new Date().toISOString().slice(0, 10);
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const RegionMap = lazy(() => import("./RegionMap"));
 const between = (from: number, to: number, positive: string, negative: string) => `${degrees(from, positive, negative, 2)} to ${degrees(to, positive, negative, 2)}`;
 
@@ -90,7 +89,7 @@ function Picked(props: { label: string; value: string; empty: string; button: st
 function Step(props: { title: string; info?: ReactNode; children: ReactNode }) {
   return (
     <section className="card">
-      <h2>
+      <h2 aria-label={props.title}>
         {props.title}
         {props.info && <Info about={props.title.toLowerCase()}>{props.info}</Info>}
       </h2>
@@ -179,9 +178,9 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
         ? `MODIS starts on ${day(FIRST)}.`
         : follow
           ? from > latestFrom
-            ? `A run kept up to date starts at least 10 days back, so that Earth Engine already has its first days: choose a From on or before ${day(latestFrom)}.`
+            ? `A run kept up to date starts at least 10 days back, so that Earth Engine already has its first days: in From, choose ${day(latestFrom)} or an earlier day.`
             : until && until < plusDays(from, 3)
-              ? `Stop after comes 3 days after From at least: ${day(plusDays(from, 3))} or later.`
+              ? `Stop after must be at least 3 days after From: choose ${day(plusDays(from, 3))} or later.`
               : ""
           : to > today()
             ? "The end is in the future."
@@ -191,17 +190,19 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
   // the newest days may not be there yet: the result then ends with those that are
   const recent = !follow && to > plusDays(today(), -10);
   const ready = !!(account?.signed_in && account.project);
-  const missing = !ready
+  const missing = !account?.signed_in
     ? "Sign in to Earth Engine first"
-    : !region
-      ? "Choose the region"
-      : !from || (!follow && !to) || datesProblem
-        ? "Choose the dates"
-        : !outDir
-          ? "Choose where to save the result"
-          : !name.trim()
-            ? "Give the result a name"
-            : "";
+    : !account.project
+      ? "Choose a Cloud project first"
+      : !region
+        ? "Choose the region"
+        : !from || (!follow && !to) || datesProblem
+          ? "Choose the dates"
+          : !outDir
+            ? "Choose where to save the result"
+            : !name.trim()
+              ? "Give the result a name"
+              : "";
 
   const start = async () => {
     setStarting(true);
@@ -233,7 +234,7 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
     >
       <header className="page-head">
         <div>
-          <h1>
+          <h1 aria-label="New run">
             New run
             <Info about="a run">
               <p>A run downloads daily MODIS snow cover (Terra and Aqua) from Earth Engine for your region, fills its cloud gaps, and saves one result folder (.zarr).</p>
@@ -241,7 +242,7 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
           </h1>
           {before && (
             <p>
-              From the settings of <Long>{before.name}</Long>. Change what you need; the earlier run and its result stay as they are.
+              From the settings of <Long>{before.name}</Long>. Change what you need; the earlier run and its result stay as they are, unless you replace the result.
             </p>
           )}
         </div>
@@ -314,6 +315,7 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
               </p>
             )
           )}
+          {from && !datesProblem && (follow || to > plusDays(TERRA_LAST, 1)) && <p className="note">{AFTER_TERRA}</p>}
         </Step>
 
         <Step title="Result">
@@ -410,7 +412,7 @@ export function NewRun({ account, runs, onStarted, onAccount, onClear, from: ear
         </dl>
         {problem && (
           <div className="problem" role="alert">
-            <p>{problem.includes(" exists") ? "A result with this name is already in that folder. Choose another name, or replace it." : <Message>{problem}</Message>}</p>
+            <p>{problem.includes(" exists") ? "A result with this name is already in that folder. Choose another name, or replace it: the result there now is deleted for good once the new run has saved its first days." : <Message>{problem}</Message>}</p>
             {problem.includes(" exists") && (
               <label className="inline-check">
                 <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> Replace the existing result

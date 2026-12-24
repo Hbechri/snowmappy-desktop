@@ -40,7 +40,7 @@
     toggle.setAttribute("aria-expanded", String(open));
   };
   toggle.addEventListener("click", () => menu(!nav.classList.contains("is-open")));
-  $("#nav-links").addEventListener("click", (event) => event.target.closest("a") && menu(false));
+  addEventListener("click", (event) => toggle.contains(event.target) || menu(false));
   addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !nav.classList.contains("is-open")) return;
     menu(false);

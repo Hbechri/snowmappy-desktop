@@ -8,7 +8,7 @@ import { count, day, decimal, plusDays } from "./format";
 import { MONTHS } from "./Timeline";
 import { Info, Num, SPRING, Message, Segmented } from "./ui";
 
-const km2 = (n: number) => `${count(Math.round(n))} km²`;
+const km2 = (n: number) => `${n < 100 ? Number(n.toPrecision(3)) : count(Math.round(n))} km²`;
 const percent = (n: number) => (n > 0 && n < 0.05 ? "<\u202f0.1\u202f%" : `${n && n < 10 ? n.toFixed(1) : Math.round(n)}\u202f%`);
 /** The day with the largest of these areas, the first of them when several are as large. */
 const peakOf = (areas: number[]) => areas.reduce((best, area, i) => (area > areas[best] ? i : best), 0);
@@ -129,18 +129,19 @@ export function Region(props: { path: string; result: Result; snow: Snow; asFrac
   const north = result.bounds[1] + result.bounds[3] >= 0;
   const seen = useMemo(() => series && summarise(series, result.first_day, north), [read, props.asFraction, result.first_day, north]);
   const today = Math.min(step, (series?.snow_km2.length ?? 1) - 1);
+  const pixels = result.pixels_in_region ?? result.rows * result.cols;
 
   return (
     <section className="card wide" aria-busy={reading}>
       <header className="card-head">
-        <h2>
+        <h2 aria-label="The region">
           The region
           <Info about="the region's numbers">
             <p>
               <b>Area under snow</b> adds up the pixels of the region. {props.asFraction ? "Each pixel counts for its snow fraction" : "A pixel counts as snow"}, from NDSI {series?.threshold ?? snow.threshold} up.
             </p>
             <p>Shares are of the area that has a value that day. Ground below 1,000 m always has one: the method writes it as snow-free.</p>
-            <p>Areas are those of the grid's cells on a sphere. A snow year runs from {north ? "September to August" : "March to February"}; a year with fewer than 330 saved days is marked partial and drawn lighter.</p>
+            <p>Areas are those of the grid's cells on a sphere. A snow year runs from {north ? "September to August" : "March to February"}; a year with fewer than 330 saved days is marked partial.</p>
           </Info>
           {reading && <LoaderCircle className="spin" aria-label="Reading every saved day" />}
         </h2>
@@ -158,14 +159,14 @@ export function Region(props: { path: string; result: Result; snow: Snow; asFrac
             <div>
               <dt>Under snow on {day(plusDays(result.first_day, today))}</dt>
               <dd>
-                <Num value={series.snow_km2[today]} format={km2} />
+                <Num value={series.snow_km2[today]} digits={3} format={km2} />
                 <small>{seen.share[today] == null ? "no value that day" : `${percent(seen.share[today]!)} of the area with a value, from NDSI ${series.threshold} up`}</small>
               </dd>
             </div>
             <div>
               <dt>Largest extent</dt>
               <dd>
-                <Num value={series.snow_km2[seen.peak]} format={km2} />
+                <Num value={series.snow_km2[seen.peak]} digits={3} format={km2} />
                 <small>
                   <button type="button" className="link"
                     onClick={() => (props.onPick(seen.peak), document.querySelector(".map-frame")?.scrollIntoView({ block: "center", behavior: document.documentElement.dataset.motion === "reduced" ? "auto" : "smooth" }))}>
@@ -177,8 +178,10 @@ export function Region(props: { path: string; result: Result; snow: Snow; asFrac
             <div>
               <dt>Region with data</dt>
               <dd>
-                <Num value={seen.region} format={km2} />
-                <small>{count(result.pixels_in_region ?? result.rows * result.cols)} pixels</small>
+                <Num value={seen.region} digits={3} format={km2} />
+                <small>
+                  in a region of {count(pixels)} {pixels === 1 ? "pixel" : "pixels"}
+                </small>
               </dd>
             </div>
           </dl>
@@ -309,7 +312,7 @@ export function Fraction(props: { equation: Equation; threshold: number; at: num
   return (
     <section className="card wide">
       <header className="card-head">
-        <h2>
+        <h2 aria-label="Fractional snow cover">
           Fractional snow cover
           <Info about="fractional snow cover">
             <p>

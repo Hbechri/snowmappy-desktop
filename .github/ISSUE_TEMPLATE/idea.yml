@@ -1,6 +1,6 @@
 name: An idea or a question
 description: Something SnowMapPy could do, or something the guide does not answer
-labels: [idea]
+labels: [enhancement]
 body:
   - type: textarea
     id: idea

@@ -2,7 +2,7 @@ import type { Run, State } from "./api";
 
 /** What each state is called on screen. */
 export const STATE: Record<State, string> = {
-  queued: "Waiting for another run to finish",
+  queued: "Starting, or waiting for another run to finish",
   computing: "Running",
   done: "Done",
   failed: "Stopped by an error",
@@ -58,6 +58,13 @@ export const degrees = (value: number, positive: string, negative: string, digit
 
 /** A message of the runner, whose dates are ISO for every client, with its dates as the window writes them; not those in the paths it names. */
 export const withDays = (text: string) => text.replace(/(?:[A-Za-z]:|\\)[\\/][^:]*|\b\d{4}-\d{2}-\d{2}\b/g, (found) => (/^\d/.test(found) ? day(found) : found));
+
+/** Whole days from one ISO date to another. */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+/** Terra's last day of data. After it Aqua, the other satellite, goes on alone. */
+export const TERRA_LAST = "2026-12-01";
+export const AFTER_TERRA = "The Terra satellite stopped on 1 December 2026: later days come from Aqua alone, with more gaps to fill.";
 
 /** The ISO date `n` days after `iso`. */
 export const plusDays = (iso: string, n: number) => new Date(utc(iso).getTime() + n * 86_400_000).toISOString().slice(0, 10);

@@ -13,6 +13,7 @@
 
 use std::ffi::OsString;
 use std::fs::{self, File};
+use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -266,6 +267,11 @@ async fn delete_job(id: String, result: bool) -> Answer<()> {
             if here.is_some() && snowmappy_jobs::list(&folder)?.iter().any(|other| other["id"] != run["id"] && holds(other) && place(other) == here) {
                 return Err(format!("{name}.zarr is now the result of another run: remove this run without it").into());
             }
+            // the run that saved another result there may have left the list since: each result knows its own id
+            let there = Store::open(&Path::new(out).join(format!("{name}.zarr"))).map_or(Value::Null, |store| store.attributes()["store"]["id"].clone());
+            if there.is_string() && run["result_id"].is_string() && there != run["result_id"] {
+                return Err(format!("{name}.zarr is no longer the result of this run, another was saved there: remove this run without it").into());
+            }
             let parts: Vec<PathBuf> = [format!("{name}.zarr"), format!("{name}_pixel_counters.csv")].iter().map(|f| Path::new(out).join(f)).filter(|p| p.exists()).collect();
             // its updates off first, so that no check starts the run again while its result goes
             let updating = run["follow"]["on"] == true;
@@ -299,13 +305,35 @@ async fn open_store(path: String) -> Answer<Value> {
     work(move || Store::open(Path::new(&path))?.info()).await
 }
 
+/// A result and its days from `first` to `last`, both dates included. The window asks for days by
+/// date: a result that has taken another's place since it was opened refuses those it does not hold.
+fn days_of(path: &str, first: &str, last: &str) -> Res<(Store, Range<usize>)> {
+    let store = Store::open(Path::new(path))?;
+    let days = store.step_of(first)?..store.step_of(last)? + 1;
+    Ok((store, days))
+}
+
 /// One day of a result as a PNG that fits `map_bounds` of `open_store` on a Web Mercator map.
 /// Raw bytes, not JSON. With `snow`, the snow fraction of each pixel instead of its value.
 #[tauri::command]
-async fn render_day(path: String, step: usize, snow: Option<Value>) -> Answer<tauri::ipc::Response> {
+async fn render_day(path: String, date: String, snow: Option<Value>) -> Answer<tauri::ipc::Response> {
     work(move || {
-        let snow = snow.as_ref().map(Snow::from_json).transpose()?;
-        Ok(tauri::ipc::Response::new(Store::open(Path::new(&path))?.picture(step, 2048, snow)?.png()?))
+        let (store, days) = days_of(&path, &date, &date)?;
+        Ok(tauri::ipc::Response::new(store.picture(days.start, 2048, snow.as_ref().map(Snow::from_json).transpose()?)?.png()?))
+    })
+    .await
+}
+
+/// The date of the snowiest day of a store of fractional snow cover: the one with the largest area
+/// under snow, the first of them when several are as large; none when no snow was seen.
+#[tauri::command]
+async fn snowiest_day(path: String) -> Answer<Option<Value>> {
+    work(move || {
+        let store = Store::open(Path::new(&path))?;
+        // a store of fractional snow cover is read by its own values, whatever the threshold
+        let months = store.monthly(0..store.days().1, Snow::from_json(&json!({"threshold": 0.4}))?)?;
+        let area = |day: &Value| day["under_snow_km2"].as_f64().unwrap_or(0.0);
+        Ok(months.iter().rev().map(|month| &month["snowiest_day"]).filter(|day| area(day) > 0.0).max_by(|a, b| area(a).total_cmp(&area(b))).map(|day| day["date"].clone()))
     })
     .await
 }
@@ -361,16 +389,24 @@ async fn pick_save(app: AppHandle, title: String, name: String, kind: String, ex
     Some(file.into_path().ok()?.to_string_lossy().into_owned())
 }
 
-/// Days `first` to `last` of a result as one GeoTIFF, a band per day, for GIS programs.
+/// The days from `first` to `last` of a result (`days_of`) as one GeoTIFF, a band per day, for GIS programs.
 #[tauri::command]
-async fn save_geotiff(path: String, first: usize, last: usize, out: String, snow: Option<Value>) -> Answer<Value> {
-    save(move || Store::open(Path::new(&path))?.geotiff(first..last + 1, Path::new(&out), snow.as_ref().map(Snow::from_json).transpose()?)).await
+async fn save_geotiff(path: String, first: String, last: String, out: String, snow: Option<Value>) -> Answer<Value> {
+    save(move || {
+        let (store, days) = days_of(&path, &first, &last)?;
+        store.geotiff(days, Path::new(&out), snow.as_ref().map(Snow::from_json).transpose()?)
+    })
+    .await
 }
 
-/// Days `first` to `last` of a result as one NetCDF file, for Python, R, Panoply, CDO.
+/// The same days as one NetCDF file, for Python, R, Panoply, CDO.
 #[tauri::command]
-async fn save_netcdf(path: String, first: usize, last: usize, out: String, snow: Option<Value>) -> Answer<Value> {
-    save(move || Store::open(Path::new(&path))?.netcdf(first..last + 1, Path::new(&out), snow.as_ref().map(Snow::from_json).transpose()?)).await
+async fn save_netcdf(path: String, first: String, last: String, out: String, snow: Option<Value>) -> Answer<Value> {
+    save(move || {
+        let (store, days) = days_of(&path, &first, &last)?;
+        store.netcdf(days, Path::new(&out), snow.as_ref().map(Snow::from_json).transpose()?)
+    })
+    .await
 }
 
 /// The region day by day as a CSV file with the `columns` asked for (the reading kept by
@@ -490,17 +526,41 @@ fn day(iso: &str) -> String {
     }
 }
 
-/// Bring the window to the front; when it was closed, it is built anew at `page`.
+/// Bring the window to the front; when it was closed, it is built anew at `page`. After a crash or an
+/// update, the browser of the window before takes a moment to end and lets no other one open its data
+/// meanwhile: the window is then tried again, out of sight, for ten seconds.
 fn show(app: &AppHandle, page: &str) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = (window.unminimize(), window.show(), window.set_focus());
-        return;
-    }
     let mut config = app.config().app.windows[0].clone();
     config.url = WebviewUrl::App(page.into());
-    if let Err(e) = WebviewWindowBuilder::from_config(app, &config).and_then(|window| window.build()) {
-        eprintln!("the window could not open: {e}");
+    for tries in 0.. {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = (window.unminimize(), window.show(), window.set_focus());
+            return;
+        }
+        match WebviewWindowBuilder::from_config(app, &config).and_then(|window| window.build()) {
+            Ok(_) if tries == 0 => return,
+            Ok(_) => continue,
+            Err(_) if tauri::webview_version().is_err() => return, // Tauri has just said that Windows lacks it
+            Err(e) if tries == 20 => return no_window(&e.to_string()),
+            Err(_) => config.visible = false,
+        }
+        std::thread::sleep(Duration::from_millis(500));
     }
+}
+
+/// Say, without a window, that there is none: else a start that fails looks like nothing at all.
+#[cfg(windows)]
+fn no_window(why: &str) {
+    use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MessageBoxW};
+    use windows::core::HSTRING;
+    let text = format!("SnowMapPy could not open its window. Restart the computer, then open SnowMapPy again. Your runs and results are safe.\n\nDetails: {why}");
+    // SAFETY: both texts live until the message is closed
+    unsafe { MessageBoxW(None, &HSTRING::from(text), &HSTRING::from("SnowMapPy"), MB_ICONERROR) };
+}
+
+#[cfg(not(windows))]
+fn no_window(why: &str) {
+    eprintln!("the window could not open: {why}");
 }
 
 /// A Windows notification, silent, under the name of the installed SnowMapPy; clicked while it
@@ -767,7 +827,7 @@ fn app(background: bool) -> Res<()> {
         })
         .invoke_handler(tauri::generate_handler![
             pick_folder, pick_result, pick_shapefile, read_region, ee_account, ee_sign_in, ee_cancel_sign_in, ee_sign_out, ee_set_project, ee_use_client, start_job, cancel_job, resume_job, list_jobs, delete_job, show_in_folder,
-            open_store, render_day, region_series, render_snow_days, pixel_at, assistant_server, jobs_folder, pick_save, save_geotiff, save_pixel_csv,
+            open_store, render_day, snowiest_day, region_series, render_snow_days, pixel_at, assistant_server, jobs_folder, pick_save, save_geotiff, save_pixel_csv,
             save_netcdf, save_region_csv, save_fsc_zarr, computer_memory_mb, open_link, open_notices, set_follow, mark_seen, list_updates, check_now, autostart,
             update::version_found, update::look_for_version, update::install_version
         ])

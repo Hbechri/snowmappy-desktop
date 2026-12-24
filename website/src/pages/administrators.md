@@ -22,7 +22,7 @@ Requests to Earth Engine go through a Cloud project of the person's own. The det
 In the Google Admin console, open Security, Access and data control, API controls, then Manage App Access. Add the app by its client ID and choose its access. Google explains each step in [Control which apps access Google Workspace data](https://support.google.com/a/answer/7281227).
 
 - Client ID of SnowMapPy: {client_id}.
-- While Google reviews SnowMapPy, a person may sign in with a client of their own instead. Its ID is then the one in their file, and stands in the address bar of Google's sign-in page.
+- Until Google has reviewed SnowMapPy, a person may sign in with a client of their own instead. Its ID is then the one in their file, and stands in the address bar of Google's sign-in page.
 
 ## What it connects to
 
@@ -30,6 +30,7 @@ In the Google Admin console, open Security, Access and data control, API control
 - `earthengine-highvolume.googleapis.com`: the satellite data.
 - `tiles.openfreemap.org`: the background map behind the results.
 - `github.com` and `release-assets.githubusercontent.com`: new versions of the program, which install only when the person agrees and only when signed by the project.
+- `go.microsoft.com` and Microsoft's download servers: only while installing, and only on a computer without WebView2, the part of Windows that draws the window. WebView2 may also send diagnostic data to Microsoft, as set in Windows.
 
 SnowMapPy uses the proxy server set in Windows and trusts the certificates your organisation has added there. It does not read a proxy setup script (PAC): on such a network, set the variable `HTTPS_PROXY` to `http://host:port` for this person.
 

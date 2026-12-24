@@ -9,16 +9,17 @@ export const outputOf = (run: Run) => run.output ?? `${run.request.out_dir}\\${r
 /** Whether a run has written anything to show in its folder. */
 export const hasOutput = (run: Run) => (run.written ?? 0) > 0 || run.state === "done";
 
+/** A path as the same place is always written, to compare it with another. */
+export const place = (path: string) => path.replace(/[\\/]+/g, "\\").replace(/\\$/, "").toLowerCase();
+
 /** The later run whose result has taken the place of this one's, if any. */
-export const replacedBy = (run: Run, runs: Run[]) => {
-  const place = (r: Run) => outputOf(r).replace(/[\\/]+/g, "\\").toLowerCase();
-  return runs.find((r) => r.id > run.id && hasOutput(r) && place(r) === place(run));
-};
+export const replacedBy = (run: Run, runs: Run[]) => runs.find((r) => r.id > run.id && hasOutput(r) && place(outputOf(r)) === place(outputOf(run)));
 
 /**
  * Asks before a run leaves the list. Its result stays where it is unless the box is ticked, and
  * then it goes to the Recycle Bin, never straight out of the disk. A run that saved no day, or
- * whose result was replaced by the `later` run, has no result to ask about.
+ * whose result was replaced (by the `later` run, or by one that has left the list since), has no
+ * result to ask about.
  */
 export function DeleteRun({ run, later, onClose, onDeleted }: { run: Run | null; later?: Run; onClose: () => void; onDeleted: (id: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,19 +27,26 @@ export function DeleteRun({ run, later, onClose, onDeleted }: { run: Run | null;
   const [result, setResult] = useState(false);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [another, setAnother] = useState(false);
+  const replaced = !!later || another;
   useEffect(() => {
-    if (run && !dialog.current?.open) {
-      setResult(false);
-      setProblem("");
-      dialog.current?.showModal();
-      keep.current?.focus(); // a second Enter then deletes nothing
-    }
+    if (!run || dialog.current?.open) return;
+    setResult(false);
+    setProblem("");
+    setAnother(false);
+    dialog.current?.showModal();
+    keep.current?.focus(); // a second Enter then deletes nothing
+    let left = false;
+    if (run.result_id) backend.openResult(outputOf(run)).then((there) => left || setAnother(!!there.id && there.id !== run.result_id), () => {});
+    return () => {
+      left = true;
+    };
   }, [run]);
   const remove = async () => {
     if (!run) return;
     setBusy(true);
     try {
-      await backend.deleteRun(run.id, result && hasOutput(run) && !later);
+      await backend.deleteRun(run.id, result && hasOutput(run) && !replaced);
       dialog.current?.close();
       onDeleted(run.id);
     } catch (e) {
@@ -55,8 +63,8 @@ export function DeleteRun({ run, later, onClose, onDeleted }: { run: Run | null;
           <h2 id="confirm-title">
             Delete <Long>{run.request.name}</Long>?
           </h2>
-          {later ? (
-            <p>The run leaves the list. A later run has replaced its result, which stays with that run.</p>
+          {replaced ? (
+            <p>The run leaves the list. Another result has been saved in the place of its own, and stays there.</p>
           ) : hasOutput(run) ? (
             <>
               <p>The run leaves the list. Its result stays in its folder, where Open a result still finds it, unless you move it to the Recycle Bin too.</p>
@@ -84,7 +92,7 @@ export function DeleteRun({ run, later, onClose, onDeleted }: { run: Run | null;
             </button>
             <button type="submit" className="btn danger" disabled={busy}>
               <Trash2 aria-hidden="true" />
-              {result ? "Delete run and result" : "Delete run"}
+              {result && !replaced ? "Delete run and result" : "Delete run"}
             </button>
           </footer>
         </form>

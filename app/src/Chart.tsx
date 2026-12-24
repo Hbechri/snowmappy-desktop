@@ -174,7 +174,7 @@ export function Chart(props: { title: string; note?: string; info?: ReactNode; n
     <figure className="chart" aria-busy={props.waiting}>
       <figcaption>
         <div>
-          <h2>
+          <h2 aria-label={props.title}>
             {props.title}
             {props.info && <Info about={props.title.toLowerCase()}>{props.info}</Info>}
           </h2>
@@ -194,7 +194,7 @@ export function Chart(props: { title: string; note?: string; info?: ReactNode; n
             </ul>
           )}
           {n > FEWEST && (
-            <div className="chart-zoom" role="group" aria-label="Zoom">
+            <div className="chart-zoom" role="group" aria-label={`Zoom: ${props.title}`}>
               <button type="button" className="btn round quiet" aria-label="Zoom in" disabled={b - a <= FEWEST} onClick={() => zoom(0.5, inView(props.picked) ? props.picked! + 0.5 : undefined)}>
                 <ZoomIn aria-hidden="true" />
               </button>
@@ -215,7 +215,7 @@ export function Chart(props: { title: string; note?: string; info?: ReactNode; n
             onPointerDown={(e) => shown && ((drag.current = { x: e.clientX, from: a, moved: false }), e.currentTarget.setPointerCapture(e.pointerId))}
             onPointerUp={() => setTimeout(() => (drag.current = null))}
             onClick={(e) => {
-              const i = Math.floor(dayAt(e.clientX));
+              const i = hover ?? Math.floor(dayAt(e.clientX)); // the day of the tooltip: the browser cuts a click's place to a whole pixel
               if (!drag.current?.moved && i >= 0 && i < n) props.onPick?.(i);
             }}>
             <defs>

@@ -219,8 +219,8 @@ h2 { font-size: 17px; line-height: 1.3; font-weight: 600; }
 
 .field { display: grid; gap: 8px; min-width: 0; }
 .field-label { font-size: 14px; font-weight: 500; color: var(--ink-2); }
-input[type="text"], input[type="date"] { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--haze); transition: border-color 160ms, box-shadow 160ms, background 160ms; }
-input[type="text"]:hover, input[type="date"]:hover { border-color: var(--line-strong); }
+input[type="text"], input[type="date"] { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--control); background: var(--haze); transition: border-color 160ms, box-shadow 160ms, background 160ms; }
+input[type="text"]:hover, input[type="date"]:hover { border-color: var(--ink-3); }
 input[type="text"]:focus-visible, input[type="date"]:focus-visible { outline: 0; border-color: var(--indigo); background: var(--card); box-shadow: 0 0 0 3px rgb(47 64 213 / 0.16); }
 input:disabled { opacity: 0.55; cursor: not-allowed; }
 .folder { display: flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -413,7 +413,7 @@ p.ready-news { font-size: 14px; color: var(--ink-3); }
     .totals { max-height: 117px; } /* level with the form's two lines, not with the word on a saved file under them */
   }
 }
-.map-frame { position: relative; height: clamp(300px, 54vh, 540px); border-radius: var(--r-tile); overflow: hidden; background: var(--mist); }
+.map-frame { position: relative; height: clamp(300px, 54vh, 540px); border-radius: var(--r-tile); overflow: hidden; background: #ebecf4; } /* the maps are light in both themes */
 .map-frame > .map { position: absolute; inset: 0; }
 .day-date, .scale { position: absolute; left: 12px; z-index: 2; background: var(--card); border-radius: 999px; box-shadow: var(--lift); }
 .day-date { top: 12px; padding: 4px 12px; font-weight: 600; }
@@ -422,6 +422,10 @@ p.ready-news { font-size: 14px; color: var(--ink-3); }
 .day { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .day-step { display: flex; align-items: center; gap: 4px; }
 .day .seg { grid-column: 3; grid-row: 1; }
+@container main (max-width: 640px) {
+  .day { grid-template-columns: auto minmax(0, 1fr); }
+  .day .seg { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+}
 .day-ends { grid-column: 2; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-3); }
 input[type="range"] { appearance: none; width: 100%; height: 24px; margin: 0; background: none; cursor: pointer; }
 input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, var(--indigo) var(--at, 0%), var(--rest) var(--at, 0%)); }
@@ -433,7 +437,8 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .totals dt { font-size: 12px; color: var(--ink-3); line-height: 1.3; }
 .totals dd { margin-top: 2px; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .place, .save { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-.place .field, .save .field { flex: 1 1 128px; }
+.place .field { flex: 1 1 128px; }
+.save .field { flex: 1 1 152px; } /* a whole date on one line */
 .place > :is(.saved, .problem, .note) { flex: 1 1 100%; }
 .map-pixel { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #fff; background: var(--indigo); box-shadow: 0 0 0 2px var(--indigo), 0 4px 10px rgb(20 24 58 / 0.35); }
 .maplibregl-ctrl-group { border-radius: 12px !important; overflow: hidden; box-shadow: var(--lift) !important; }
@@ -494,13 +499,15 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
 /* ---------- the calendar ---------- */
 
-.date-button { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--haze); text-align: left; transition: border-color 160ms, box-shadow 160ms, background 160ms; }
+.date-button { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--control); background: var(--haze); text-align: left; transition: border-color 160ms, box-shadow 160ms, background 160ms; }
 .date-button .lucide { width: 18px; height: 18px; color: var(--ink-3); }
 .date-button[data-empty] { color: var(--ink-3); }
-.date-button:hover { border-color: var(--line-strong); }
+.date-button:hover { border-color: var(--ink-3); }
 .date-button:has(+ :popover-open) { border-color: var(--indigo); background: var(--card); box-shadow: 0 0 0 3px rgb(47 64 213 / 0.16); }
 .date-button:has(+ :popover-open) .lucide { color: var(--indigo); }
-.calendar { position: absolute; inset: auto; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; margin: 8px 0; width: 304px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--card); color: var(--ink); box-shadow: 0 16px 40px -16px rgb(20 24 58 / 0.45); overflow: hidden;
+/* where nothing beside its button is large enough (a low window, a zoomed page): over it, at the foot of the window */
+@position-try --inside { position-area: none; inset: auto auto 8px min(anchor(left), calc(100vw - 348px)); margin: 0; }
+.calendar { position: absolute; inset: auto; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --inside; margin: 8px 0; width: 304px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--card); color: var(--ink); box-shadow: 0 16px 40px -16px rgb(20 24 58 / 0.45); max-height: calc(100vh - 16px); overflow: hidden auto;
   opacity: 0; transform: scale(0.96); transform-origin: top left; transition: opacity 160ms, transform 180ms var(--out), display 180ms allow-discrete, overlay 180ms allow-discrete; }
 .calendar:popover-open { opacity: 1; transform: none; }
 @starting-style { .calendar:popover-open { opacity: 0; transform: scale(0.96); } }
@@ -537,7 +544,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .drawer-head > div { flex: 1; min-width: 0; }
 .drawer-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .drawer-head .path { font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
-.drawer-map { height: 300px; }
+.drawer-map { height: 300px; min-height: 180px; }
 .drawer-map .skeleton { position: absolute; inset: 0; height: auto; border-radius: 0; }
 .drawer-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
 .drawer-facts dt { font-size: 13px; color: var(--ink-3); }
@@ -591,7 +598,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .info .lucide { width: 16px; height: 16px; }
 .field-card .info { color: var(--lavender); }
 .field-card .info:hover, .field-card .info:has(+ :popover-open) { color: #fff; background: rgb(255 255 255 / 0.16); }
-.info-pop { position: absolute; inset: auto; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; margin: 8px 0; width: max-content; max-width: min(340px, 80vw); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--pop); color: var(--ink-2); font: 400 14px/1.5 "Reddit Sans", sans-serif; letter-spacing: 0; text-align: left; white-space: normal; box-shadow: var(--lift), 0 16px 32px -16px rgb(20 24 58 / 0.24); opacity: 0; transform: scale(0.96); transform-origin: top left; transition: opacity 140ms, transform 140ms var(--out), display 140ms allow-discrete, overlay 140ms allow-discrete; }
+.info-pop { position: absolute; inset: auto; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --inside; margin: 8px 0; width: max-content; max-width: min(340px, 80vw); max-height: calc(100vh - 16px); overflow-y: auto; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--pop); color: var(--ink-2); font: 400 14px/1.5 "Reddit Sans", sans-serif; letter-spacing: 0; text-align: left; white-space: normal; box-shadow: var(--lift), 0 16px 32px -16px rgb(20 24 58 / 0.24); opacity: 0; transform: scale(0.96); transform-origin: top left; transition: opacity 140ms, transform 140ms var(--out), display 140ms allow-discrete, overlay 140ms allow-discrete; }
 .info-pop:popover-open { display: grid; gap: 8px; opacity: 1; transform: none; }
 @starting-style { .info-pop:popover-open { opacity: 0; transform: scale(0.96); } }
 .info-pop b { color: var(--ink); font-weight: 500; }
@@ -601,7 +608,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .head-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 4px; gap: 2px; border-radius: 999px; background: var(--wash); scrollbar-width: none; }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 4px; gap: 2px; border-radius: 20px; background: var(--wash); }
 .seg button { position: relative; isolation: isolate; flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font-size: 14px; font-weight: 500; white-space: nowrap; transition: color 160ms; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { color: var(--indigo-ink); }
@@ -775,7 +782,7 @@ input::placeholder { color: var(--ink-3); }
 /* the run's header row: the progress card, then two meters of one shape, all of one height */
 .top.meters { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(216px, 1fr)); align-items: stretch; }
 /* label, dial, reading, note: the same rows in both, so the readings line up across the pair */
-.meter { background: var(--card); border-radius: var(--r-panel); padding: 20px; display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 8px; min-width: 0; text-align: center; }
+.meter { background: var(--card); border-radius: var(--r-panel); padding: 20px 24px 24px; display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; gap: 8px; min-width: 0; text-align: center; }
 .meter h2 { justify-self: start; font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
 .meter > small { color: var(--ink-3); font-size: 13px; line-height: 1.4; }
 .dial { display: block; align-self: center; overflow: visible; max-width: 100%; height: auto; }
@@ -887,7 +894,7 @@ input::placeholder { color: var(--ink-3); }
 .steps.live li::before { content: none; }
 .steps.live .step-mark { background: rgb(255 255 255 / 0.16); color: #fff; }
 .steps.live [data-done] .step-mark { background: #fff; color: var(--indigo); }
-.steps.live [data-done] > span:not(.step-mark) { color: rgb(255 255 255 / 0.7); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.4); }
+.steps.live [data-done] > span:not(.step-mark) { color: rgb(255 255 255 / 0.8); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.4); }
 .steps.live [data-next] > span:not(.step-mark) { color: #fff; font-weight: 500; }
 
 /* ---------- what can be done with a run: the menu at the pointer, the delete question ---------- */
@@ -902,6 +909,8 @@ input::placeholder { color: var(--ink-3); }
 .menu .lucide { width: 16px; height: 16px; color: var(--ink-3); }
 .menu .danger, .menu .danger .lucide { color: var(--bad-ink); }
 .menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }
+/* over a card of nearly their own colour, in the dark */
+[data-theme="dark"] :is(.menu, .calendar) { background: var(--pop); --wash: var(--line-strong); --line: var(--line-strong); }
 .confirm { width: min(460px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: var(--r-panel); background: var(--card); color: var(--ink); box-shadow: 0 24px 48px -16px rgb(14 17 32 / 0.4); opacity: 0; transform: scale(0.96); transition: opacity 180ms var(--out), transform 180ms var(--out), display 180ms allow-discrete, overlay 180ms allow-discrete; }
 .confirm[open] { opacity: 1; transform: none; }
 @starting-style { .confirm[open] { opacity: 0; transform: scale(0.96); } }

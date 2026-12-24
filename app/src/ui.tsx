@@ -1,6 +1,6 @@
 import { Check, Clock, Download, FolderOpen, Info as InfoIcon, Pause, Snowflake, TriangleAlert, type LucideIcon } from "lucide-react";
 import { motion, useSpring, useTransform } from "motion/react";
-import { Fragment, createContext, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { backend, type State } from "./api";
 import { STATE, count, sentence } from "./format";
 
@@ -89,15 +89,19 @@ export function ShowInFolder({ path, disabled, children = "Show in folder" }: { 
   );
 }
 
-/** Down to the card that writes a result in other formats; hidden while the page has none (see the stylesheet). */
-export function OtherFormats() {
+/**
+ * Down to the card that writes a result in other formats; hidden while the page has none (see the stylesheet).
+ * During a run it is there from the start, off while it is `waiting` for the first saved days, so that the buttons
+ * beside it stay where they are.
+ */
+export function OtherFormats({ waiting }: { waiting?: boolean }) {
   const go = () => {
     const card = document.getElementById("other-formats");
     card?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduced" ? "auto" : "smooth" });
     card?.focus({ preventScroll: true });
   };
   return (
-    <button type="button" className="btn to-formats" onClick={go}>
+    <button type="button" className={waiting == null ? "btn to-formats" : "btn"} disabled={waiting} onClick={go}>
       <Download aria-hidden="true" />
       Save in other formats
     </button>
@@ -172,11 +176,8 @@ export function useTheme() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("snowmappy.theme", choice);
   }, [dark, choice]);
-  return { choice, setChoice, dark };
+  return { choice, setChoice };
 }
-
-/** Whether the app is dark: the maps pick their background from it. */
-export const Dark = createContext(false);
 
 /** What a new run starts with, chosen in Settings and kept on this computer. */
 export type Defaults = { outDir?: string; gentle?: boolean };

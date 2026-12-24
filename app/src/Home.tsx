@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import type { Account, Run } from "./api";
 import { canResume, count, day, daysOut as total, followLine, isLive, kept, resultDays, started } from "./format";
 import { newDays, useUpdates } from "./Notifications";
+import { replacedBy } from "./RunActions";
 import { Timeline } from "./Timeline";
 import { Long, Num, StateChip, StateIcon } from "./ui";
 
@@ -19,7 +20,9 @@ export function Home({ runs, account, onRun, onMenu, onNew, onAccount, onNotific
   // the run to look at first: the one that is working, else one that waits, else the newest; a run kept up to date only when there is no other
   const lead = runs.find((r) => r.state === "computing" && !kept(r)) ?? runs.find((r) => isLive(r) && !kept(r)) ?? runs.find((r) => !kept(r)) ?? runs[0];
   const live = lead && isLive(lead) && !kept(lead);
-  const done = runs.filter((r) => r.state === "done" || kept(r));
+  // a result that a later run has replaced is counted with that run alone
+  const here = runs.filter((r) => !replacedBy(r, runs));
+  const done = here.filter((r) => r.state === "done" || kept(r));
   const ready = done.length;
   const newest = done.map((r) => resultDays(r)[1]).sort().at(-1);
   // the runs kept up to date, and the one furthest behind, so that a stalled one shows
@@ -103,13 +106,13 @@ export function Home({ runs, account, onRun, onMenu, onNew, onAccount, onNotific
             <h2 id="ready">Results ready</h2>
             <p className="ready-count">
               <Num value={ready} />
-              <small>{runs.length === ready ? "Every run is done" : `of ${count(runs.length)} ${runs.length === 1 ? "run" : "runs"}`}</small>
+              <small>{here.length === ready ? "Every run is done" : `of ${count(here.length)} ${here.length === 1 ? "run" : "runs"}`}</small>
             </p>
             <dl className="ready-figures">
               <div>
                 <dt>Days of snow cover saved</dt>
                 <dd>
-                  <Num value={runs.reduce((n, r) => n + (r.written ?? 0), 0)} />
+                  <Num value={here.reduce((n, r) => n + (r.written ?? 0), 0)} />
                 </dd>
               </div>
               {newest && (
@@ -201,7 +204,7 @@ export function Home({ runs, account, onRun, onMenu, onNew, onAccount, onNotific
                 <button type="button" key={r.id} className="row" data-state={r.state} onClick={() => onRun(r.id)} onContextMenu={onMenu(r)}>
                   <StateIcon state={r.state} unseen={!!r.follow?.unseen} />
                   <span>
-                    <b>{r.request.name}</b>
+                    <b title={r.request.name}>{r.request.name}</b>
                     <small>Started {started(r.id)}</small>
                   </span>
                   <small>{span(r)}</small>

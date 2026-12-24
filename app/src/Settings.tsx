@@ -123,7 +123,7 @@ export function Settings({ theme, moves, onVersion }: Props) {
           <Setting title="Run records" text={jobs || "…"}>
             <ShowInFolder path={jobs} disabled={!jobs}>Show</ShowInFolder>
           </Setting>
-          <Setting title="Starting with Windows" text="While a run is kept up to date, SnowMapPy starts with Windows and waits by the clock. It looks for new days every 6 hours. When a check fails, it tries again every 30 minutes." />
+          <Setting title="Starting with Windows" text="While a run is kept up to date, SnowMapPy starts with Windows and waits by the clock. It looks for new days every 6 hours. When a check cannot get through, it tries again every 30 minutes. To stop it, switch Keep up to date off on the page of each such run." />
           {server && (
             <Setting title="Assistant program" text={server}>
               <ShowInFolder path={server}>Show</ShowInFolder>

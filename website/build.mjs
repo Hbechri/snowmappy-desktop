@@ -1,6 +1,6 @@
 // Build SnowMapPy's website into website/dist/: the home page, the user guide, a page for IT
 // administrators, the privacy policy, the terms of use and the data sources, each at its own address
-// (index.html, guide/, administrators/, privacy/, terms/, data-sources/).
+// (index.html, guide/, administrators/, privacy/, terms/, data-sources/), and 404.html for a wrong one.
 //
 //   node website/build.mjs
 //
@@ -155,23 +155,31 @@ const photoCredits = () =>
 /** The list of a long page's sections, at its top. */
 const contents = (body) => `<nav class="contents" aria-label="On this page">\n<ul>\n${body.filter((b) => b.kind === "h").map((b) => `  <li><a href="#${slug(b.text)}">${escape(b.text)}</a></li>`).join("\n")}\n</ul>\n</nav>\n`;
 
+/** The frame of the pages of text, with the page `doc` marked in its menu. */
+const framed = (base, values, doc) =>
+  fill(read(join(SRC, "legal.html")), {
+    ...shared(base),
+    ...values,
+    ...Object.fromEntries(DOCS.map((d) => [`current_${d.path.replace("-", "_")}`, d === doc ? ' aria-current="page"' : ""])),
+  });
+
 function textPage(doc) {
   const { title, body } = parse(doc.file);
   const canonical = address ? `<link rel="canonical" href="${address}${doc.path}/">` : "";
   // a guide opens with its first paragraph, then the list of its sections
   const text = doc.contents ? render(body.slice(0, 1)) + "\n" + contents(body) + render(body.slice(1)) : render(body);
-  return withShots(
-    fill(read(join(SRC, "legal.html")), {
-      ...shared("../"),
-      canonical,
-      title: escape(title),
-      description: escape(doc.description),
-      text: text + (doc.path === "data-sources" ? `\n${photoCredits()}` : ""),
-      ...Object.fromEntries(DOCS.map((d) => [`current_${d.path.replace("-", "_")}`, d === doc ? ' aria-current="page"' : ""])),
-    }),
-    "../",
-  );
+  const credits = doc.path === "data-sources" ? `\n${photoCredits()}` : "";
+  return withShots(framed("../", { canonical, title: escape(title), description: escape(doc.description), text: text + credits }, doc), "../");
 }
+
+/** What GitHub shows for an address that does not exist, however deep: so its own links are whole addresses. */
+const missingPage = () =>
+  framed(address, {
+    canonical: '<meta name="robots" content="noindex">',
+    title: "This page does not exist",
+    description: "There is no page at this address.",
+    text: `<p>The address may be mistyped, or the page has moved. Start again from <a href="${address}">SnowMapPy&rsquo;s home page</a> or the <a href="${address}guide/">user guide</a>.</p>`,
+  });
 
 // ------------------------------------------------------------------ the app's pictures
 // src/app holds what tools/app_shots.mjs captured from the real program showing a real result, and
@@ -248,13 +256,15 @@ function dataRows() {
   return rows.join("\n");
 }
 
+/** What it takes, said where one decides to download. */
+const needs = `You also need a Google account and a free Google Cloud project for the satellite data: about fifteen minutes the first time, <a href="guide/#connect-earth-engine">step by step</a>.`;
 const link = (key, text) => `<a class="more" href="${escape(site[key])}">${text}<svg aria-hidden="true"><use href="#i-out"/></svg></a>`;
 /** What stands in the download section: the button, or where to hear of the first version. */
 const get = released
   ? `<a class="btn btn--light" href="${escape(setupFile)}">Download for Windows<span class="btn__badge"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
-      <p class="get__needs">Version ${escape(version)} &middot; Windows 10 or 11 &middot; Your browser or Windows may stop to ask about a program this new: <a href="guide/#install">what to choose</a>.</p>`
+      <p class="get__needs">Version ${escape(version)} &middot; Windows 10 or 11 &middot; Your browser or Windows may stop to ask about a program this new: <a href="guide/#install">what to choose</a>. ${needs}</p>`
   : `<a class="btn btn--light" href="${escape(site.source)}/releases">The first version is on its way<span class="btn__badge"><svg aria-hidden="true"><use href="#i-out"/></svg></span></a>
-      <p class="get__needs">For Windows 10 and 11. On the project&rsquo;s page, choose Watch, Custom, Releases, and GitHub writes to you the day it is out.</p>`;
+      <p class="get__needs">For Windows 10 and 11. On the project&rsquo;s page, choose Watch, Custom, Releases, and GitHub writes to you the day it is out. ${needs}</p>`;
 
 function homePage() {
   const { body } = parse(join(LEGAL, "data.md"));
@@ -290,6 +300,7 @@ for (const doc of DOCS) {
   mkdirSync(join(DIST, doc.path), { recursive: true });
   writeFileSync(join(DIST, doc.path, "index.html"), textPage(doc));
 }
+if (address) writeFileSync(join(DIST, "404.html"), missingPage());
 
 for (const file of ["site.css", "site.js", "legal.css", "brand.css"]) copyFileSync(join(SRC, file), join(DIST, file));
 // only the photographs and the app's pictures the pages show

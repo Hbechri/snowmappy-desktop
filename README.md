@@ -19,7 +19,8 @@ method, and gives you a gap-filled map for every day.
   that opens in Python as it is.
 - **How much was filled.** For every day, how many pixels neither satellite saw clearly, and how many each
   step filled.
-- **Kept up to date.** Leave the end date open and new days are added as Earth Engine gets them.
+- **Kept up to date.** Turn it on in a new run, and new days are added as Earth Engine gets them. The Terra
+  satellite stopped on 1 December 2026: later days come from Aqua alone, with more gaps to fill.
 - **Values you can cite.** The same numbers, bit for bit, as the published package
   ([SoftwareX, 2026](https://doi.org/10.1016/j.softx.2026.103006)).
 - **Made for mountains.** Below 1,000 m every pixel is written as 0, snow-free, whatever the satellites saw: a 0
@@ -56,7 +57,7 @@ inside the folders you allow and nowhere else.
 ## In Python
 
 From version 1.0, the engine is also the Python package [SnowMapPy](https://github.com/haytamelyo/SnowMapPy):
-same method, same values, a command line and a server of its own. `pip install SnowMapPy`
+same method, same values, a command line and a server of its own. `pip install "SnowMapPy>=1.0"`
 
 ## Take part
 

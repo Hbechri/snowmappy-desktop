@@ -25,8 +25,9 @@
 // SnowMapPy by the clock; a second start of it shows that window and ends, as does one started
 // with Windows; `autostart` gives the Run value, and the real one is left as it was. Once no run
 // is kept up to date (switched off from the command line) and the window is closed, SnowMapPy quits,
-// but not before a file it is saving is whole. A run filled in and not started waits in New run
-// while other pages are looked at.
+// but not before a file it is saving is whole. Started while another browser still holds its
+// window's data, as after a crash, it opens once that one has ended. A run filled in and not
+// started waits in New run while other pages are looked at.
 // Screenshots of the real window go to checks/results/app-*.png.
 // The folder dialogs are the system's own and are not driven: the run is started by calling
 // the backend command directly. Windows notifications are not seen from here (checked by hand).
@@ -58,7 +59,7 @@ const program = resolve(arg("--app", join(checks, "../target/app/snowmappy-app.e
 // its own browser profile, so that a copy of the app already open (which would share its browser process, and ignore the port) does not matter
 const env = { ...process.env, SNOWMAPPY_JOBS: join(tmp, "jobs"), WEBVIEW2_USER_DATA_FOLDER: join(tmp, "webview"), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` };
 const app = spawn(program, [], { env, stdio: "ignore" });
-let reopened; // the app again, at the end
+let reopened, holder; // the app again, and a copy that holds the data of its window, at the end
 
 let socket, nextId = 0;
 const waiting = new Map();
@@ -92,7 +93,16 @@ const click = (label) => page(`(() => { const b = [...document.querySelectorAll(
 const invoke = (command, args = {}) => page(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`);
 const refusal = (command, args) => page(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)}).then(() => "", (e) => String(e))`);
 /** The window's pages on the debugging port: none while it is closed. */
-const pages = () => fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((all) => all.filter((p) => p.type === "page" && /tauri/.test(p.url)), () => []);
+const pages = (at = port) => fetch(`http://127.0.0.1:${at}/json`).then((r) => r.json()).then((all) => all.filter((p) => p.type === "page" && /tauri/.test(p.url)), () => []);
+let chosen; // the folder that answers the system's dialog in `openFolder`
+/** Open a result from its folder: the system's dialog cannot be driven, so its question is answered here. */
+const openFolder = async (path) => {
+  chosen = path;
+  await send("Fetch.enable", { patterns: [{ urlPattern: "http://ipc.localhost/pick_result*" }] });
+  await click("Open a result");
+  await until(`document.querySelector(".page-head .path")?.textContent === ${JSON.stringify(path)}`, 10);
+  await send("Fetch.disable");
+};
 /** Drive the window: wait for its page, then listen to its errors. */
 const connect = async () => {
   let target;
@@ -104,6 +114,12 @@ const connect = async () => {
     const message = JSON.parse(data);
     if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.text);
     if (message.method === "Log.entryAdded" && message.params.entry.level === "error") errors.push(message.params.entry.text);
+    if (message.method === "Fetch.requestPaused") {
+      const { requestId, request } = message.params;
+      const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Tauri-Response", "Tauri-Response": "ok", "Content-Type": "application/json" };
+      if (request.method !== "POST") send("Fetch.continueRequest", { requestId });
+      else send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })), body: Buffer.from(JSON.stringify(chosen)).toString("base64") });
+    }
     const call = waiting.get(message.id);
     if (call) (waiting.delete(message.id), message.error ? call.fail(new Error(message.error.message)) : call.done(message.result));
   };
@@ -217,6 +233,7 @@ try {
   await shown(100);
 
   const info = await page(`window.__TAURI_INTERNALS__.invoke("open_store", { path: ${JSON.stringify(store)} })`);
+  const dayOf = (n) => new Date(Date.parse(info.first_day) + n * 86_400_000).toISOString().slice(0, 10);
   const [lon, lat] = [(info.bounds[0] + info.bounds[2]) / 2 + 0.001, (info.bounds[1] + info.bounds[3]) / 2 + 0.001];
   await type(".place label:nth-of-type(1) input", lon);
   await type(".place label:nth-of-type(2) input", lat);
@@ -254,8 +271,8 @@ try {
 
   // saving in other formats: the commands behind the save buttons
   const [tif, csv, nc, regionCsv] = [join(tmp, "three_days.tif"), join(tmp, "pixel.csv"), join(tmp, "three_days.nc"), join(tmp, "region.csv")];
-  const wrote = await page(`window.__TAURI_INTERNALS__.invoke("save_geotiff", { path: ${JSON.stringify(store)}, first: 10, last: 12, out: ${JSON.stringify(tif)} })`);
-  const wroteNc = await page(`window.__TAURI_INTERNALS__.invoke("save_netcdf", { path: ${JSON.stringify(store)}, first: 10, last: 12, out: ${JSON.stringify(nc)}, snow: { threshold: 0.2, intercept: 0.12, slope: 0.25, rate: 1.73 } })`);
+  const wrote = await page(`window.__TAURI_INTERNALS__.invoke("save_geotiff", { path: ${JSON.stringify(store)}, first: "${dayOf(10)}", last: "${dayOf(12)}", out: ${JSON.stringify(tif)} })`);
+  const wroteNc = await page(`window.__TAURI_INTERNALS__.invoke("save_netcdf", { path: ${JSON.stringify(store)}, first: "${dayOf(10)}", last: "${dayOf(12)}", out: ${JSON.stringify(nc)}, snow: { threshold: 0.2, intercept: 0.12, slope: 0.25, rate: 1.73 } })`);
   const wroteRegion = await page(`window.__TAURI_INTERNALS__.invoke("save_region_csv", { path: ${JSON.stringify(store)}, snow: { threshold: 0.2, intercept: 0.25, slope: 0.89 }, columns: [], comma: false, out: ${JSON.stringify(regionCsv)} })`);
   const otherFormats = wroteNc?.days === 3 && existsSync(nc) && readFileSync(nc).subarray(0, 4).toString("latin1") === "CDF\x02"
     && wroteRegion?.days === total && existsSync(regionCsv) && readFileSync(regionCsv, "utf8").startsWith("date,mean_ndsi_snow_cover,");
@@ -265,9 +282,8 @@ try {
   await page(`document.querySelector(".scale").scrollIntoView()`);
   await sleep(300);
   await shot("save");
-  const shownDay = new Date(Date.parse(info.first_day) + 100 * 86_400_000).toISOString().slice(0, 10);
   const written = wrote?.days === 3 && existsSync(tif) && readFileSync(tif).subarray(0, 4).toString("latin1") === "II*\0";
-  step("days, a pixel and the region are saved in other formats", written && otherFormats && lines.length === total + 1 && lines[0] === "date,latitude,longitude,ndsi_snow_cover" && dates.join() === `${shownDay},${shownDay}`,
+  step("days, a pixel and the region are saved in other formats", written && otherFormats && lines.length === total + 1 && lines[0] === "date,latitude,longitude,ndsi_snow_cover" && dates.join() === `${dayOf(100)},${dayOf(100)}`,
     `GeoTIFF of 3 days in ${wrote?.megabytes} MB, NetCDF in ${wroteNc?.megabytes} MB, ${lines.length - 1} lines; the form offers the day shown`);
 
   // the region CSV: its columns ticked in the form (the date always, then the first four; the decimal comma is not), its
@@ -302,6 +318,12 @@ try {
   const fscSame = fscAt.values.length === total && fscAt.values.every((v, i) => (v == null ? null : Math.fround(v)) === percent(ndsiAt.values[i]));
   step("fractional snow cover is saved as a Zarr store", /Save as Zarr/.test(button) && zarr?.days === total && fscInfo.variable === "fractional_snow_cover" && fscInfo.written === total && fscSame,
     `${zarr?.megabytes} MB, ${fscInfo.written} days, pixel ${fscAt.row}, ${fscAt.col} as the equation gives; "${button}"`);
+  const { fsc_km2: covered } = await invoke("region_series", { path: store, snow: fsc });
+  const fullest = covered.indexOf(Math.max(...covered));
+  await openFolder(fscZarr);
+  const fscOpened = await shown(fullest);
+  await shot("fsc-store");
+  step("that store opens on its snowiest day too", !!fscOpened && fullest !== total - 1 && (await invoke("snowiest_day", { path: fscZarr })) === dayOf(fullest), `${dayOf(fullest)}, day ${fullest + 1} of ${total}`);
 
   // a run kept up to date: on a copy of a fixture cut to its first time steps (the arrays keep
   // their chunks), then grown to all of them as Earth Engine gets new days, then Check now
@@ -328,15 +350,35 @@ try {
   // a result replaced by another run under its name: its numbers are the new ones, not those kept from before
   const swap = { ...request, from_cached: join(checks, "fixtures", "synth256"), name: "swap", threads: 0 };
   const series = (name) => invoke("region_series", { path: join(tmp, "out", `${name}.zarr`), snow: { threshold } });
-  const ended = async (request) => (await settled(await invoke("start_job", { request }), (r) => r && !["queued", "computing"].includes(r.state))).state;
+  const ended = async (request) => settled(await invoke("start_job", { request }), (r) => r && !["queued", "computing"].includes(r.state));
   const ends = [await ended(swap)];
   const older = await series("swap");
   ends.push(await ended({ ...swap, method: "linear", spatial: "none", overwrite: true }));
   const newer = await series("swap");
   ends.push(await ended({ ...swap, method: "linear", spatial: "none", name: "swap_twin" }));
   const twin = await series("swap_twin");
-  step("a result replaced under its name gives its new numbers", ends.every((end) => end === "done") && JSON.stringify(newer) === JSON.stringify(twin) && JSON.stringify(newer) !== JSON.stringify(older),
-    `${ends.join(", ")}; day 40: ${older.snow_km2[40]} km2 under snow, then ${newer.snow_km2[40]}`);
+  step("a result replaced under its name gives its new numbers", ends.every((r) => r.state === "done") && JSON.stringify(newer) === JSON.stringify(twin) && JSON.stringify(newer) !== JSON.stringify(older),
+    `${ends.map((r) => r.state).join(", ")}; day 40: ${older.snow_km2[40]} km2 under snow, then ${newer.snow_km2[40]}`);
+
+  // the same place on screen, opened from its folder, while a run of other days replaces what is there
+  const spot = join(tmp, "out", "swap.zarr");
+  const lastStep = (n) => until(`document.querySelector("#day-slider")?.max === "${n - 1}"`, 20);
+  await openFolder(spot);
+  const { last_day: goes, written: long } = await invoke("open_store", { path: spot });
+  const onScreen = await lastStep(long);
+  ends.push(await ended({ ...swap, from_cached: join(checks, "fixtures", "synth_edge"), overwrite: true }));
+  const { last_day: comes, written: short } = await invoke("open_store", { path: spot });
+  const turned = await lastStep(short);
+  const stale = await refusal("render_day", { path: spot, date: goes, snow: null });
+  step("a result on screen gives way to the one that replaces it", !!onScreen && !!turned && long !== short && /is not in the result/.test(stale), `${long} days to ${goes}, then ${short} to ${comes}; "${stale}"`);
+
+  // the runs that replaced it leave the list, their result stays: the first run neither shows it as its own nor deletes it
+  for (const later of ends.slice(1).filter((r) => r.request.name === "swap")) await invoke("delete_job", { id: later.id, result: false });
+  await until(`((left) => left.length === 1 && (left[0].click(), true))([...document.querySelectorAll(".runs button")].filter((b) => b.querySelector("b")?.textContent === "swap"))`, 10); // once the list has let the others go
+  const disowned = await until(`/another one has been saved there since/.test(document.querySelector("main")?.textContent ?? "") && !document.querySelector(".map")`, 20);
+  await shot("replaced");
+  const spared = await refusal("delete_job", { id: ends[0].id, result: true });
+  step("a run whose result was replaced neither shows nor deletes the other one", !!disowned && /no longer the result of this run/.test(spared) && existsSync(spot), spared);
 
   const followStore = join(tmp, "out", "app_follow.zarr"), followFsc = join(tmp, "app_follow_FSC.zarr");
   const fid = await invoke("start_job", { request: { ...request, from_cached: followIn, name: "app_follow", threads: 0, follow: true } });
@@ -421,10 +463,11 @@ try {
 
   // closing the window while a run is kept up to date: SnowMapPy stays by the clock, and says so once
   await page(`document.querySelector('.titlebar button[aria-label="Close"]').click()`);
-  let closed = false;
-  for (const end = Date.now() + 10_000; Date.now() < end && !closed; await sleep(300)) closed = !(await pages()).length;
+  let [closed, noticed] = [false, false];
+  for (const end = Date.now() + 20_000; Date.now() < end && !(closed && noticed); await sleep(300)) [closed, noticed] = [!(await pages()).length, existsSync(join(tmp, "jobs", "tray-noticed"))];
   await sleep(2000);
-  step("closing the window keeps SnowMapPy by the clock while a run is kept up to date", closed && app.exitCode === null && existsSync(join(tmp, "jobs", "tray-noticed")), "no window, the program still runs, its first notice recorded");
+  step("closing the window keeps SnowMapPy by the clock while a run is kept up to date", closed && noticed && app.exitCode === null,
+    `${closed ? "no" : "still a"} window, the program ${app.exitCode === null ? "still runs" : `ended with ${app.exitCode}`}, its first notice ${noticed ? "" : "not "}recorded`);
 
   // a second start with the same jobs folder brings that window back and ends; so does a start with Windows
   const second = spawn(program, [], { env, stdio: "ignore" });
@@ -456,10 +499,21 @@ try {
   // the window closed while a file is saved: SnowMapPy waits for the file, then quits
   const [closing, plain] = [join(tmp, "closing.nc"), join(tmp, "plain.nc")];
   spawnSync(program, ["netcdf", store, "0", String(total - 1), plain], { env, timeout: 120_000 });
+  // another copy holds the data of this one's window (the copies of an administrator share one browser: nothing to wait for)
+  const holds = !spawnSync(join(process.env.SystemRoot, "System32/whoami.exe"), ["/groups"], { encoding: "latin1" }).stdout.includes("S-1-16-12288");
+  if (holds) {
+    holder = spawn(program, [], { env: { ...env, SNOWMAPPY_JOBS: join(tmp, "holder"), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port + 2}` }, stdio: "ignore" });
+    for (const end = Date.now() + 30_000; Date.now() < end && !(await pages(port + 2)).length; await sleep(300));
+  }
   reopened = spawn(program, [], { env, stdio: "ignore" });
+  await sleep(holds ? 3000 : 0);
+  const patient = !(await pages()).length && reopened.exitCode === null;
+  if (holds) spawnSync("taskkill", ["/pid", String(holder.pid), "/t", "/f"]);
+  const freed = Date.now();
   await connect();
+  step("a start while another browser holds the window's data waits for it, then opens", patient || !holds, holds ? `opened ${((Date.now() - freed) / 1000).toFixed(1)} s after it had ended` : "not tried as administrator");
   await until(`document.querySelector("h1")?.firstChild?.textContent === "Your snow maps"`, 15);
-  const early2 = await page(`window.__TAURI_INTERNALS__.invoke("save_netcdf", { path: ${JSON.stringify(store)}, first: 0, last: ${total - 1}, out: ${JSON.stringify(closing)}, snow: null }).then(() => (window.savedFirst = true)), document.querySelector('.titlebar button[aria-label="Close"]').click(), !!window.savedFirst`);
+  const early2 = await page(`window.__TAURI_INTERNALS__.invoke("save_netcdf", { path: ${JSON.stringify(store)}, first: "${dayOf(0)}", last: "${dayOf(total - 1)}", out: ${JSON.stringify(closing)}, snow: null }).then(() => (window.savedFirst = true)), document.querySelector('.titlebar button[aria-label="Close"]').click(), !!window.savedFirst`);
   for (const end = Date.now() + 60_000; Date.now() < end && reopened.exitCode === null; await sleep(100));
   const whole = existsSync(closing) && readFileSync(closing).equals(readFileSync(plain));
   step("the window closed while a file is saved: the file is whole, then SnowMapPy quits", !early2 && whole && reopened.exitCode === 0, `ended with ${reopened.exitCode}`);
@@ -470,8 +524,8 @@ try {
 } finally {
   socket?.close();
   // the app and the browser processes it started: those hold the profile folder
-  for (const started of [app, reopened]) if (started) spawnSync("taskkill", ["/pid", String(started.pid), "/t", "/f"]);
+  for (const started of [app, reopened, holder]) if (started) spawnSync("taskkill", ["/pid", String(started.pid), "/t", "/f"]);
   await sleep(500);
   if (!process.argv.includes("--keep")) try { await rm(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { console.log(`left behind: ${tmp}`); }
 }
-process.exit(results.length === 32 && results.every(Boolean) ? 0 : 1);
+process.exit(results.length === 36 && results.every(Boolean) ? 0 : 1);

@@ -10,7 +10,7 @@ The first version given to other people.
 - The result on a map, day by day, with the region in numbers and any pixel as a series.
 - GeoTIFF, NetCDF and CSV for other programs.
 - Fractional snow cover from published equations or your own.
-- Runs kept up to date as Earth Engine gets new days.
+- Runs kept up to date as Earth Engine gets new days. The Terra satellite stopped on 1 December 2026: later days come from Aqua alone, with more gaps to fill.
 - A server for AI assistants, confined to the folders you allow.
 - New versions from inside the app, signed, and only when you say so.
 

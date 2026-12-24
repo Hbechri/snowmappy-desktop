@@ -11,10 +11,10 @@ publish = false
 # What computes the snow maps: the engine of the Python package, at one commit. Its own tests hold
 # every value to the published reference, bit for bit; .github/workflows/ci.yml does it again here.
 [workspace.dependencies]
-snowmappy-core = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
-snowmappy-ee = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
-snowmappy-jobs = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
-snowmappy-mcp = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
+snowmappy-core = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "4f4aedf3a72dbeb79e1b0e22bd94a72561753103" }
+snowmappy-ee = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "4f4aedf3a72dbeb79e1b0e22bd94a72561753103" }
+snowmappy-jobs = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "4f4aedf3a72dbeb79e1b0e22bd94a72561753103" }
+snowmappy-mcp = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "4f4aedf3a72dbeb79e1b0e22bd94a72561753103" }
 
 # the programs that ship (npm run installer, in app/)
 [profile.app]

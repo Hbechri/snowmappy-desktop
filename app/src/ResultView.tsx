@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Download, FolderOpen, LoaderCircle, Pause, Play } from "lucide-react";
-import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Download, FolderOpen, History, LoaderCircle, Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { type ImageSource, Map as MapLibre, Marker, NavigationControl } from "maplibre-gl";
 import { background, paper } from "./basemap";
 import { backend, type Column, type Pixel, type Result, type Saved, type Snow } from "./api";
@@ -8,8 +8,9 @@ import { Chart, commas } from "./Chart";
 import { Fraction, Region } from "./Explore";
 import { type Equation, formula, fraction, recommend, slug, snowOf } from "./fsc";
 import { shareInMorocco } from "./morocco";
-import { count, day, decimal, degrees, plusDays } from "./format";
-import { Dark, Info, Long, Num, Opening, Message, Segmented, ShowInFolder } from "./ui";
+import { count, day, daysBetween, decimal, degrees, plusDays } from "./format";
+import { size } from "./Meters";
+import { Info, Long, Num, Opening, Message, Segmented, ShowInFolder } from "./ui";
 
 const share = (counts: number[] | null, of: number | null) => (counts && of ? counts.map((c) => (100 * c) / of) : null);
 
@@ -85,40 +86,37 @@ function DayMap(props: { path: string; result: Result; step: number; snow?: Snow
   const [map, setMap] = useState<MapLibre | null>(null);
   const [offline, setOffline] = useState(false);
   const [west, south, east, north] = result.map_bounds;
-  const dark = useContext(Dark);
 
   useEffect(() => {
     let made: MapLibre | undefined;
     let closed = false;
-    background(dark).then((style) => {
+    background().then((style) => {
       if (closed) return;
       setOffline(!style);
       made = new MapLibre({
-        container: holder.current!, style: style ?? paper(dark), bounds: [west, south, east, north], fitBoundsOptions: { padding: 28 },
+        container: holder.current!, style: style ?? paper, bounds: [west, south, east, north], fitBoundsOptions: { padding: 28 },
         dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true },
         cooperativeGestures: true, // the page scrolls past the map; Ctrl and the wheel zoom it
       });
       made.addControl(new NavigationControl({ showCompass: false }), "top-right");
       made.on("click", (e) => pick.current(e.lngLat.lng, e.lngLat.lat));
-      made.once("load", () => {
-        if (closed) return;
-        // the credits start folded behind their (i), over the scale otherwise
-        holder.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
-        setMap(made!);
-      });
+      // the day does not wait for the tiles of the background, which are slow to come on some lines
+      made.once("style.load", () => closed || setMap(made!));
+      // the credits, there once the tiles are, start folded behind their (i), over the scale otherwise
+      made.once("load", () => holder.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     });
     return () => {
       closed = true;
       made?.remove();
       setMap(null);
     };
-  }, [path, west, south, east, north, dark]);
+  }, [path, west, south, east, north]);
 
   // the picture of the day, or of the snow days; an answer for a day the slider has already left is dropped
   useEffect(() => {
     if (!map) return;
     let left = false;
-    (snowDays ? backend.renderSnowDays(path, props.snow!) : backend.renderDay(path, step, props.snow)).then((png) => {
+    (snowDays ? backend.renderSnowDays(path, props.snow!) : backend.renderDay(path, plusDays(result.first_day, step), props.snow)).then((png) => {
       if (left) return;
       props.onProblem("");
       const url = URL.createObjectURL(png);
@@ -132,13 +130,17 @@ function DayMap(props: { path: string; result: Result; step: number; snow?: Snow
         const names = layers[layers.findLastIndex((layer) => layer.type !== "symbol") + 1]?.id;
         map.addLayer({ id: "day", type: "raster", source: "day", paint: { "raster-resampling": "nearest", "raster-fade-duration": 0, "raster-opacity": 0.9 } }, names);
       }
-      map.once("idle", () => {
+      // on screen with the first frame drawn once it is loaded; "idle" would wait for the background's tiles as well
+      const drawn = () => {
+        if (!map.isSourceLoaded("day")) return;
+        map.off("render", drawn);
         URL.revokeObjectURL(url);
         if (left) return;
         holder.current?.setAttribute("data-shown", String(step));
         holder.current?.setAttribute("data-reading", snowDays ? "snow-days" : props.snow ? "fsc" : "ndsi");
         props.onShown(step);
-      });
+      };
+      map.on("render", drawn);
     }, (e) => left || props.onProblem(String(e)));
     return () => {
       left = true;
@@ -202,11 +204,12 @@ const ticked = {
  * gaps were filled day by day. `written` is the number of days a run has saved so far: while
  * it grows, the view follows the latest day until another day is chosen. `shapefile` is the
  * region the run was made for, when it is known: where it lies sets what is recommended.
- * `job` is that run, `follow` whether it is kept up to date, `adding` whether it is adding days.
+ * `job` is that run, `follow` whether it is kept up to date, `adding` whether it is adding days,
+ * `made` the id of the result it made: another one found in its place is not shown as its own.
  * A store of fractional snow cover, saved from a result, is shown as it is: percent, day by day.
  * A finished result opens on its snowiest day; `onOther` asks for another folder when this one holds no result.
  */
-export default function ResultView({ path, written, live, shapefile, job, follow, adding, onOther }: { path: string; written?: number; live?: boolean; shapefile?: string; job?: string; follow?: boolean; adding?: boolean; onOther?: () => void }) {
+export default function ResultView({ path, written, live, shapefile, job, made, follow, adding, onOther }: { path: string; written?: number; live?: boolean; shapefile?: string; job?: string; made?: string; follow?: boolean; adding?: boolean; onOther?: () => void }) {
   const [result, setResult] = useState<Result | null>(null);
   const [problem, setProblem] = useState("");
   const [chosen, setChosen] = useState<number | null>(null);
@@ -292,6 +295,19 @@ export default function ResultView({ path, written, live, shapefile, job, follow
   // the threshold only), the region and the files that hold FSC use it, so the backend reads the region once
   const panel = snowOf(equation, threshold);
 
+  // a store of fractional snow cover holds percent already: there is no NDSI in it to read, and no region panel,
+  // which finds the day the others open on
+  const isFraction = result?.variable === "fractional_snow_cover";
+  const firstDay = result?.first_day;
+  useEffect(() => {
+    if (!isFraction) return;
+    let left = false;
+    backend.snowiestDay(path).then((date) => date && !left && !moved.current && setChosen(daysBetween(firstDay!, date)), () => {});
+    return () => {
+      left = true;
+    };
+  }, [path, isFraction, firstDay]);
+
   // playing: the next day once the picture of this one is on the map, up to the latest
   const latest = (result?.written ?? 1) - 1;
   const step = Math.min(chosen ?? latest, latest);
@@ -323,26 +339,33 @@ export default function ResultView({ path, written, live, shapefile, job, follow
     ) : (
       <Opening />
     );
+  if (made && result.id && result.id !== made)
+    return (
+      <p className="notice">
+        <History aria-hidden="true" />
+        <span>This run's result is no longer in its folder: another one has been saved there since. Open a result, on the left, shows it.</span>
+      </p>
+    );
   if (result.written === 0) return <p className="note">No day is saved yet. The map appears with the first saved days.</p>;
 
   const today = plusDays(result.first_day, step);
   const region = result.pixels_in_region;
   const [filledSpatial, filledTemporal, missing] = [share(result.filled_spatial, region), share(result.filled_temporal, region), share(result.missing_initial, region)];
   const read = (stored: number | null) => (asFraction ? ((f) => (f == null ? null : 100 * f))(fraction(equation, threshold, stored)) : stored);
-  // a store of fractional snow cover holds percent already: there is no NDSI in it to read
-  const isFraction = result.variable === "fractional_snow_cover";
   // until the pixel to show first is found, one of zeros keeps the place of its chart
   const charted: Pixel | null = pixel ?? (finding && !live && !isFraction ? { row: 0, col: 0, lon: result.bounds[0], lat: result.bounds[1], values: new Array(result.written).fill(0) } : null);
   const value = charted ? read(charted.values[step] ?? null) : null;
   const inPercent = isFraction || asFraction;
   const what = inPercent ? "Fractional snow cover" : "NDSI snow cover";
   const unit = inPercent ? "\u202f%" : "";
+  const title = layer === "snow-days" ? "Snow days" : live ? `${what} so far` : `${what}, day by day`;
 
   const lastSaved = plusDays(result.first_day, latest);
   const { from, to } = range ?? { from: today, to: today };
-  const stepOf = (iso: string) => Math.round((Date.parse(iso) - Date.parse(result.first_day)) / 86_400_000);
-  const [first, last] = [stepOf(from), stepOf(to)];
+  const [first, last] = [daysBetween(result.first_day, from), daysBetween(result.first_day, to)];
   const rangeFits = first >= 0 && first <= last && last <= latest; // false too for a date half typed
+  // a NetCDF file holds every value as it is, 4 bytes each: worth saying before it is saved once it is large
+  const megabytes = (4 * result.rows * result.cols * (last - first + 1)) / 1e6;
   const name = (path.split(/[\\/]/).filter(Boolean).pop() ?? "result").replace(/\.zarr$/, "");
   const save = async (of: Save["of"], pick: () => Promise<string | null>, write: (out: string) => Promise<Saved>) => {
     if (saving) return;
@@ -363,9 +386,9 @@ export default function ResultView({ path, written, live, shapefile, job, follow
   const days = `${from}${to === from ? "" : `_${to}`}`;
   const saveDays = () =>
     format === "geotiff"
-      ? saveFile("days", "Save as GeoTIFF", `${stem}_${days}.tif`, "GeoTIFF", (out) => backend.saveGeotiff(path, first, last, out, asFraction ? panel : undefined))
+      ? saveFile("days", "Save as GeoTIFF", `${stem}_${days}.tif`, "GeoTIFF", (out) => backend.saveGeotiff(path, from, to, out, asFraction ? panel : undefined))
       : format === "netcdf"
-        ? saveFile("days", "Save as NetCDF", `${stem}_${days}.nc`, "NetCDF", (out) => backend.saveNetcdf(path, first, last, out, asFraction ? panel : undefined))
+        ? saveFile("days", "Save as NetCDF", `${stem}_${days}.nc`, "NetCDF", (out) => backend.saveNetcdf(path, from, to, out, asFraction ? panel : undefined))
         : saveFile("days", "Save the region as CSV", `${name}_region_${reading}.csv`, "CSV", (out) => backend.saveRegionCsv(path, panel, chosenColumns, commas.get(), out));
   const savePixel = (p: Pixel) =>
     saveFile("pixel", "Save this pixel as CSV", `${stem}_pixel_${p.lat.toFixed(4)}_${p.lon.toFixed(4)}.csv`, "CSV", (out) => backend.savePixelCsv(path, p.lon, p.lat, asFraction ? panel : undefined, commas.get(), out));
@@ -385,8 +408,8 @@ export default function ResultView({ path, written, live, shapefile, job, follow
     <div className="result">
       <section className="card wide">
         <header className="card-head">
-          <h2>
-            {layer === "snow-days" ? "Snow days" : live ? `${what} so far` : `${what}, day by day`}
+          <h2 aria-label={title}>
+            {title}
             <Info about="the map">
               {layer === "snow-days" ? (
                 <p>
@@ -402,12 +425,12 @@ export default function ResultView({ path, written, live, shapefile, job, follow
                 </p>
               ) : (
                 <p>
-                  <b>NDSI snow cover</b>: the MODIS snow index of each pixel, 0 to 100, with the cloud gaps filled.
+                  <b>NDSI snow cover</b>: the MODIS snow index of each pixel, 0 to 100, with the cloud gaps filled. The darker the blue, the more snow.
                 </p>
               )}
               {layer === "day" && !isFraction && <p>Show FSC reads every pixel through the equation chosen under Fractional snow cover; the stored values stay NDSI.</p>}
               <p>Below 1,000 m every pixel is written as 0, snow-free, whatever the satellites saw: the published method was made for mountains. A 0 there does not mean that no snow was seen.</p>
-              <p>The map shows through where a pixel has no value. Click a place to read its pixel. Ctrl and the wheel zoom; the arrow keys on the slider step a day.</p>
+              <p>The background map shows through where a pixel has no value. Click a place to read its pixel. Ctrl and the wheel zoom{layer === "day" && "; the arrow keys on the slider step a day"}.</p>
             </Info>
           </h2>
           <div className="head-tools">
@@ -475,7 +498,13 @@ export default function ResultView({ path, written, live, shapefile, job, follow
             <p className="note">Click the map to follow one pixel.</p>
           </div>
         )}
-        <form className="place" onSubmit={(e) => (e.preventDefault(), choose(decimal(place.lon), decimal(place.lat)))}>
+        <form className="place"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const [lon, lat] = [decimal(place.lon), decimal(place.lat)];
+            if (Number.isFinite(lon) && Number.isFinite(lat)) choose(lon, lat);
+            else setWrong("Type the longitude and the latitude in decimal degrees, west and south with a minus sign, like -7.95 and 31.07");
+          }}>
           <label className="field">
             <span className="field-label">Longitude</span>
             <input type="text" inputMode="decimal" value={place.lon} onChange={(e) => type({ lon: e.target.value })} />
@@ -485,7 +514,7 @@ export default function ResultView({ path, written, live, shapefile, job, follow
             <input type="text" inputMode="decimal" value={place.lat} onChange={(e) => type({ lat: e.target.value })} />
           </label>
           <div className="actions">
-            <button type="submit" className="btn" disabled={![place.lon, place.lat].every((t) => Number.isFinite(decimal(t)))}>
+            <button type="submit" className="btn">
               Show this pixel
             </button>
             {charted && (
@@ -520,8 +549,8 @@ export default function ResultView({ path, written, live, shapefile, job, follow
                   The share of the region's pixels that had no clear view on a day (cloud, night, water, missing data), as a pale bar, and how they were filled: by the <b>spatial correction</b> on
                   the same day, or by the <b>temporal correction</b> from the days around it.
                 </p>
-                <p>The regional snowline needs more than 10 pixels at the full value of 100 on a day. Where there are none it fills nothing, and 0 % is normal.</p>
-                <p>The three totals below count over every saved day, as shares of all the region's pixel-days.</p>
+                <p>The regional snowline fills only on days with more than 10 pixels at the full value of 100 and less than 60 % of the ground above 1,000 m hidden. On other days it fills nothing, so a low share, even 0 %, is normal.</p>
+                <p>The three totals below are for all saved days together: each is a share of all the region's pixels on all those days.</p>
                 <p>Zoom with the buttons, or Ctrl and the wheel; drag a zoomed chart sideways. Click a day to show it on the map and in the table.</p>
               </>
             }
@@ -563,7 +592,7 @@ export default function ResultView({ path, written, live, shapefile, job, follow
 
       <section className="card wide" id="other-formats" tabIndex={-1} aria-labelledby="formats">
         <header className="card-head">
-          <h2 id="formats">
+          <h2 id="formats" aria-label="Save in other formats">
             Save in other formats
             <Info about="the formats">
               <p>
@@ -627,6 +656,7 @@ export default function ResultView({ path, written, live, shapefile, job, follow
             {saving === "days" ? "Saving" : `Save ${asFraction && format !== "csv" ? "FSC " : ""}as ${FORMATS.find((f) => f.value === format)!.text.replace(" of the region", "")}`}
           </button>
         </form>
+        {format === "netcdf" && rangeFits && megabytes >= 100 && <p className="note">The file takes about {size(megabytes)}.</p>}
         {savedLine("days")}
       </section>
     </div>

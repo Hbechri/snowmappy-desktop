@@ -1,16 +1,16 @@
 import { Bell, BookOpen, Download, Earth, FolderOpen, House, Plug, Plus, RotateCw, Settings as Gear, TriangleAlert, type LucideIcon } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { Dark, GLIDE, Long, Opening, OtherFormats, ShowInFolder, StateIcon, useMotionChoice, useTheme } from "./ui";
+import { GLIDE, Long, Opening, OtherFormats, ShowInFolder, StateIcon, useMotionChoice, useTheme } from "./ui";
 import { Component, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Account, type Signing } from "./Account";
 import { Assistant } from "./Assistant";
 import { backend, type Account as AccountState, type NewVersion, type Notice, type Run } from "./api";
-import { STATE, followLine, started } from "./format";
+import { STATE, followLine, isLive, kept, started } from "./format";
 import { Home } from "./Home";
 import { GUIDE } from "./Legal";
 import { NewRun } from "./NewRun";
 import { Notifications, Popup, unread } from "./Notifications";
-import { DeleteRun, RunMenu, outputOf, replacedBy, type RunMenuAt } from "./RunActions";
+import { DeleteRun, RunMenu, hasOutput, outputOf, place, replacedBy, type RunMenuAt } from "./RunActions";
 import { ResultView, RunView } from "./RunView";
 import { Settings } from "./Settings";
 import { TitleBar } from "./TitleBar";
@@ -117,6 +117,9 @@ export function App() {
   }, []);
 
   const run = view.show === "run" ? runs?.find((r) => r.id === view.id) : undefined;
+  // the newest run that has saved into the result on screen: another one makes another page, and one still at work keeps it growing
+  const maker = view.show === "result" ? runs?.find((r) => hasOutput(r) && place(outputOf(r)) === place(view.path)) : undefined;
+  const growing = !!maker && isLive(maker) && !kept(maker);
   const openResult = async () => {
     const path = await backend.pickResult();
     if (path) setView({ show: "result", path });
@@ -159,7 +162,6 @@ export function App() {
   }, []);
   return (
     <MotionConfig reducedMotion={moves.reducedMotion}>
-      <Dark.Provider value={theme.dark}>
       <TitleBar />
       <div className="sheet">
         <nav className="rail" aria-label="SnowMapPy">
@@ -197,7 +199,7 @@ export function App() {
                   <Item current={view.show === "run" && view.id === r.id} onClick={() => openRun(r.id)} onContextMenu={menuFor(r)}>
                     <StateIcon state={r.state} unseen={!!r.follow?.unseen} />
                     <span className="text">
-                      <b>{r.request.name}</b>
+                      <b title={r.request.name}>{r.request.name}</b>
                       <small data-state={line?.tone ?? r.state}>
                         <span>
                           {line ? line.text : r.state === "computing" && r.days_out ? `${Math.floor((100 * (r.written ?? 0)) / r.days_out)}\u202f%` : r.state === "queued" ? "Waiting" : r.state === "failed" ? "Error" : STATE[r.state]}
@@ -254,7 +256,7 @@ export function App() {
               <p className="page note">Opening the run.</p>
             ))}
           {view.show === "result" && (
-            <article className="page" key={view.path}>
+            <article className="page" key={`${view.path} ${maker?.id}`}>
               <header className="page-head">
                 <div>
                   <h1>
@@ -270,7 +272,7 @@ export function App() {
                 </div>
               </header>
               <Suspense fallback={<Opening />}>
-                <ResultView path={view.path} onOther={openResult} />
+                <ResultView path={view.path} written={growing ? maker.written : undefined} live={growing} onOther={openResult} />
               </Suspense>
             </article>
           )}
@@ -288,7 +290,6 @@ export function App() {
       <RunMenu at={menu} later={menu ? replacedBy(menu.run, runs ?? []) : undefined} onClose={() => setMenu(null)} onOpen={(r) => openRun(r.id)} onShow={(r) => backend.showInFolder(outputOf(r)).catch(() => openRun(r.id))} onReuse={reuse} onDelete={setDeleting} />
       <DeleteRun run={deleting} later={deleting ? replacedBy(deleting, runs ?? []) : undefined} onClose={() => setDeleting(null)} onDeleted={(id) => view.show === "run" && view.id === id && setView({ show: "home" })} />
       <Popup notice={notice} onClose={() => setNotice(null)} onOpen={(told) => (setNotice(null), told.runs.length === 1 ? openRun(told.runs[0].id) : setView({ show: "notifications" }))} />
-      </Dark.Provider>
     </MotionConfig>
   );
 }

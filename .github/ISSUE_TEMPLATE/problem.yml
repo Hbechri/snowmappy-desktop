@@ -1,6 +1,6 @@
 name: Something went wrong
 description: The app stopped, said something you do not understand, or gave a result you do not expect
-labels: [problem]
+labels: [bug]
 body:
   - type: markdown
     attributes:

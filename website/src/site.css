@@ -36,6 +36,7 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .sprite { position: absolute; width: 0; height: 0; }
 :focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; border-radius: 10px; }
 .hero :focus-visible, .get :focus-visible, .night :focus-visible { outline-color: #fff; }
+.window :focus-visible { outline-color: var(--indigo); } /* on the app's light window */
 
 .wrap { width: min(100% - 2 * var(--gutter), 1240px); margin-inline: auto; }
 .skip { position: absolute; left: 16px; top: -64px; z-index: 50; padding: 10px 16px; background: #fff; border-radius: 999px; }
@@ -57,8 +58,8 @@ h3 { font-size: clamp(1.1875rem, 1.1rem + .45vw, 1.4375rem); line-height: 1.22; 
 .btn--light:hover { background: var(--wash); }
 .btn__badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--indigo); color: #fff; transition: transform .25s var(--ease); }
 .btn--light:hover .btn__badge { transform: translateY(2px); }
-.btn--glass { color: #fff; background: rgb(20 27 110 / .34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.btn--glass:hover { background: rgb(20 27 110 / .56); }
+.btn--glass { color: #fff; background: rgb(20 27 110 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.btn--glass:hover { background: rgb(20 27 110 / .7); }
 
 .label { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 8px 16px 8px 12px; background: #fff; border-radius: 999px; font-weight: 500; font-size: .875rem; line-height: 1.2; color: var(--ink-2); }
 .label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--indigo); }
@@ -85,7 +86,7 @@ h3 { font-size: clamp(1.1875rem, 1.1rem + .45vw, 1.4375rem); line-height: 1.22; 
 .nav .wordmark { text-decoration: none; margin-right: auto; }
 .nav__links a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; color: var(--ink-2); font-weight: 500; font-size: .9375rem; text-decoration: none; white-space: nowrap; }
 .nav__links a:hover { background: var(--wash); color: var(--indigo-ink); }
-.nav__toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--wash); color: var(--indigo-ink); }
+.nav__toggle { order: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--wash); color: var(--indigo-ink); }
 .nav__links { display: flex; flex-wrap: wrap; }
 /* phone: the links drop down from the bar (without scripting they simply wrap under it) */
 html:not(.js) .nav__bar { flex-wrap: wrap; border-radius: 28px; padding-block: 8px; }
@@ -114,7 +115,7 @@ html:not(.js) .nav__toggle { display: none; }
   .window__toggle { right: 8px; bottom: 8px; width: 44px; padding: 0; justify-content: center; }
   .window__toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-.hero__app figcaption { margin-top: 16px; text-align: center; font-size: .875rem; color: var(--ink-3); }
+.hero__app figcaption { margin-top: 16px; text-align: center; font-size: .875rem; color: var(--ink-2); }
 
 /* ---------------------------------------------------------------- the problem */
 
@@ -309,8 +310,8 @@ html:not(.js) .step + .step { margin-top: 28px; }
 
 .get__card { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--round); padding: clamp(40px, 7vw, 88px) clamp(20px, 5vw, 72px) clamp(200px, 30vw, 380px); color: #fff; }
 .get__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-/* the words sit on the sky and the dark range to the right of the slope, deepened so white text holds */
-.get__card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(14 22 84 / .8) 0%, rgb(14 22 84 / .72) 60%, rgb(14 22 84 / 0) 92%); }
+/* the words sit on the sky and the dark range to the right of the slope, deepened down to the last of them so white text holds */
+.get__card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(14 22 84 / .8) 0%, rgb(14 22 84 / .72) calc(100% - clamp(200px, 30vw, 380px)), rgb(14 22 84 / 0) 96%); }
 .get__copy { max-width: 600px; margin-left: auto; }
 .get__copy > p { margin-top: 16px; font-size: clamp(1.0625rem, 1rem + .3vw, 1.1875rem); color: rgb(255 255 255 / .94); }
 .get__copy .btn { margin-top: 28px; }

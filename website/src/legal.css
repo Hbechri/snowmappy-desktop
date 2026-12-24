@@ -38,6 +38,7 @@ a:hover { text-decoration-color: currentColor; }
 .text li::marker { color: var(--periwinkle); }
 .text code { font: 400 0.88em/1 var(--brand-mono); background: var(--wash); color: var(--indigo-ink); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
 .text a { overflow-wrap: anywhere; }
+@media (min-width: 760px) { .text code { white-space: nowrap; } } /* a name to type stays in one piece where the sheet is wide enough */
 
 .bottom { padding: 28px 0 40px; color: var(--ink-3); font-size: 14px; }
 .bottom__in { display: flex; gap: 8px 24px; flex-wrap: wrap; }

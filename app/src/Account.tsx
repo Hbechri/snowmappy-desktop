@@ -88,7 +88,7 @@ export function Account({ account, onChange, signing: { waiting, problem, step }
             <Mark done={steps[0]} n={1} />
             <div>
               <h3>Sign in with your Google account</h3>
-              <p className="note">On Google's page, in your browser: SnowMapPy never sees your password, and asks for read-only access to Earth Engine.</p>
+              <p className="note">On Google's page, in your browser: SnowMapPy never sees your password, and asks for your email address and for read-only access to Earth Engine.</p>
               {out && account.email && !waiting && (
                 <p className="note">
                   The sign-in of {account.email} has ended. Sign in again, or{" "}
@@ -99,7 +99,7 @@ export function Account({ account, onChange, signing: { waiting, problem, step }
                 </p>
               )}
               {out && account.own_client ? (
-                <p className="note">With your own sign-in file: use the Google account it was made with. Google deletes what is behind a file after six months without use: then make a new one.</p>
+                <p className="note">With your own sign-in file: use the Google account it was made with. A file stops working when it has not been used for six months, because Google deletes its entry: then make a new one.</p>
               ) : (
                 out && TESTING && (
                   <p className="note">
@@ -136,7 +136,7 @@ export function Account({ account, onChange, signing: { waiting, problem, step }
           <li data-done={steps[1] || undefined}>
             <Mark done={steps[1]} n={2} />
             <div>
-              <h3>
+              <h3 aria-label="Register a Cloud project for Earth Engine">
                 Register a Cloud project for Earth Engine
                 <Info about="the Cloud project">
                   <p>
