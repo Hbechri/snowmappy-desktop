@@ -1,0 +1,15 @@
+{
+  "bundle": {
+    "externalBin": [
+      "binaries/snowmappy-mcp"
+    ],
+    "resources": {
+      "../../target/proj/": "proj/",
+      "../../LICENSE": "LICENSE.txt",
+      "../../target/notices/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+    },
+    "windows": { "nsis": { "installerHooks": "./windows/hooks.nsh" } },
+    "publisher": "The SnowMapPy authors",
+    "copyright": "Copyright (c) 2025 the SnowMapPy authors, MIT licence"
+  }
+}

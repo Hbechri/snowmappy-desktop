@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: User guide
+    url: https://hbechri.github.io/snowmappy-desktop/guide/
+    about: Installing, the Earth Engine account, the first run, and what the messages mean
+  - name: The Python package
+    url: https://github.com/haytamelyo/SnowMapPy/issues
+    about: Problems with pip install SnowMapPy, the snowmappy command or the Python functions

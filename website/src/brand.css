@@ -1,0 +1,36 @@
+/* SnowMapPy's brand on the website: the app's own font, Reddit Sans, one variable file with the app's
+   weights, and the app's colours. The home page and the legal pages both load it. */
+
+@font-face { font-family: "Reddit Sans"; font-weight: 400; font-variation-settings: "wght" 470; font-display: swap; src: url("fonts/RedditSans-wght.woff2") format("woff2"); }
+@font-face { font-family: "Reddit Sans"; font-weight: 500; font-variation-settings: "wght" 570; font-display: swap; src: url("fonts/RedditSans-wght.woff2") format("woff2"); }
+@font-face { font-family: "Reddit Sans"; font-weight: 600; font-variation-settings: "wght" 730; font-display: swap; src: url("fonts/RedditSans-wght.woff2") format("woff2"); }
+@font-face { font-family: "Reddit Sans"; font-weight: 900; font-display: swap; src: url("fonts/RedditSans-wght.woff2") format("woff2"); }
+
+:root {
+  --indigo: #2f40d5;
+  --indigo-deep: #2433b3;
+  --indigo-ink: #1b2580;
+  --lavender: #dadcf7;
+  --periwinkle: #7384e2;
+  --chart-teal: #2e9e86;
+  --mist: #ebecf4;
+  --haze: #f5f6fc;
+  --wash: #eef0fc;
+  --card: #ffffff;
+  --line-soft: #e1e4f3;
+  --line-firm: #c9cdea;
+  --ink-1: #14183a;
+  --ink-2: #454a70;
+  --ink-3: #5f648a;
+  --snow-0: #e4e6f7;
+  --snow-25: #b4bbee;
+  --snow-50: #7384e2;
+  --snow-75: #2f40d5;
+  --snow-100: #141b6e;
+  --brand-font: "Reddit Sans", "Segoe UI", system-ui, sans-serif;
+  --brand-mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+/* the wordmark: Heavy 900, indigo, beside the mark */
+.wordmark { display: inline-flex; align-items: center; gap: 8px; font: 900 20px/1 var(--brand-font); letter-spacing: -0.04em; color: var(--indigo); white-space: nowrap; }
+.wordmark img { width: 26px; height: 26px; }

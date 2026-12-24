@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use SnowMapPy, please cite the paper below and the version of the app you used."
+title: "SnowMapPy for Windows"
+type: software
+version: 0.9.0
+license: MIT
+repository-code: "https://github.com/Hbechri/snowmappy-desktop"
+url: "https://hbechri.github.io/snowmappy-desktop/"
+abstract: >-
+  A desktop app that fills the cloud gaps in NASA's daily MODIS snow cover for any region, shows the
+  result on a map and saves it for other programs. Its engine is the Python package SnowMapPy.
+keywords:
+  - MODIS
+  - snow cover
+  - gap-filling
+  - Google Earth Engine
+  - hydrology
+authors:
+  - given-names: Hatim
+    family-names: Bechri
+    affiliation: Université du Québec à Trois-Rivières (UQTR)
+preferred-citation:
+  type: article
+  title: "SnowMapPy: An automated GEE Python tool for snow cover mapping and monitoring in the Moroccan Atlas Mountains"
+  journal: SoftwareX
+  volume: 35
+  start: 103006
+  year: 2026
+  doi: 10.1016/j.softx.2026.103006
+  authors:
+    - given-names: Haytam
+      family-names: Elyoussfi
+    - given-names: Hatim
+      family-names: Bechri
+    - given-names: Mostafa
+      family-names: Bousbaa
+    - given-names: Salwa
+      family-names: Belaqziz
+    - given-names: Eric A.
+      family-names: Sproles
+    - given-names: Siham
+      family-names: Acharki
+    - given-names: Abdelghani
+      family-names: Chehbouni
+    - given-names: Abdelghani
+      family-names: Boudhar

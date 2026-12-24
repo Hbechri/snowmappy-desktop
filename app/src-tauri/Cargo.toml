@@ -1,0 +1,25 @@
+[package]
+name = "snowmappy-app"
+version.workspace = true
+edition.workspace = true
+description = "SnowMapPy desktop app: the window, the worker process of a job, and the job command line"
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+snowmappy-core = { workspace = true }
+snowmappy-ee = { workspace = true }
+snowmappy-jobs = { workspace = true }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = { version = "~2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
+trash = "5.4.2"
+
+# Windows notifications
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }

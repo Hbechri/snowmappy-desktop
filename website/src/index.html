@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowMapPy: daily snow cover maps, with the cloud gaps filled</title>
+<meta name="description" content="SnowMapPy is a free desktop app for Windows that turns NASA's daily MODIS record into a gap-filled snow cover time series for your region, with a published method. No code to write, and your results stay on your computer.">
+<link rel="icon" href="img/mark.png" type="image/png">
+<meta name="theme-color" content="#ebecf4">
+<meta property="og:title" content="SnowMapPy: daily snow cover maps, with the cloud gaps filled">
+<meta property="og:description" content="A free desktop app that fills the cloud gaps in NASA's daily MODIS snow cover, for your region, on your own computer.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="{{share}}">
+{{canonical}}
+<link rel="preload" as="font" type="font/woff2" href="fonts/RedditSans-wght.woff2" crossorigin>
+<link rel="preload" as="image" href="img/photo-f64753479-1280.webp" imagesrcset="img/photo-f64753479-960.webp 960w, img/photo-f64753479-1280.webp 1280w, img/photo-f64753479.webp 1920w" imagesizes="100vw" media="(min-width: 641px)">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="site.css">
+<!-- Before the first paint: is scripting on, and may the page move? The visitor's own choice (the
+     switch in the footer) wins over the system's "reduce motion" setting, as in the app. -->
+<script>(function(d,s){try{s=localStorage.getItem("snowmappy.motion")}catch(e){}d.className="js";d.setAttribute("data-motion",s==="off"||(s!=="on"&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"calm":"full")})(document.documentElement)</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13m7-13v13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 7.5"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 8h15m-15 8h15"/></symbol>
+</svg>
+
+<header class="nav" id="top">
+  <div class="nav__bar wrap">
+    <a class="wordmark" href="#top"><img src="img/mark.png" alt="" width="26" height="26">SnowMapPy</a>
+    <nav class="nav__links" id="nav-links" aria-label="On this page">
+      <a href="#method">Method</a>
+      <a href="#app">The app</a>
+      <a href="#assistants">AI assistants</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#science">Science</a>
+      <a href="guide/">Guide</a>
+    </nav>
+    <a class="btn btn--primary btn--small nav__cta" href="{{download}}">Download</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Sections of this page"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================================================================ the first screen -->
+<section class="hero">
+  <div class="hero__sky wrap">
+    <picture>
+      <source media="(max-width: 640px)" srcset="img/photo-f64753479-780x975.webp" width="780" height="975">
+      <img class="hero__photo" src="img/photo-f64753479-1280.webp" srcset="img/photo-f64753479-960.webp 960w, img/photo-f64753479-1280.webp 1280w, img/photo-f64753479.webp 1920w" sizes="100vw" width="1920" height="897" alt="A snow-covered mountain range under a blue sky with scattered clouds" fetchpriority="high">
+    </picture>
+    <div class="hero__copy">
+      <h1>See the snow behind the clouds</h1>
+      <p class="hero__sub">SnowMapPy turns NASA&rsquo;s daily MODIS record into a gap-filled snow cover time series for the region you study. A published method, a free desktop app, and nothing to code.</p>
+      <div class="hero__cta">
+        <a class="btn btn--light" href="{{download}}">Download for Windows<span class="btn__badge"><svg aria-hidden="true"><use href="#i-down"/></svg></span></a>
+        <a class="btn btn--glass" href="#method">See how it works</a>
+      </div>
+    </div>
+  </div>
+  <figure class="hero__app wrap">
+    <div class="window">
+      <video class="window__video" muted loop playsinline controls preload="none" poster="app/play.webp" width="1600" height="1026" aria-label="Screen recording of SnowMapPy: the map of a finished run stepping through a winter, one day at a time">
+        <source src="app/play.mp4" type="video/mp4">
+      </video>
+      <button class="window__toggle" type="button" hidden><svg aria-hidden="true"><use href="#i-play"/></svg><span>Play the recording</span></button>
+    </div>
+    <figcaption>The app itself, recorded: a finished run played back day by day.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ why -->
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">The problem</p>
+      <h2>The satellite record goes dark exactly when it snows</h2>
+      <p class="head__text">MODIS has mapped the world&rsquo;s snow every day since 2000. But its sensors cannot see through cloud, and storms bring both. Add polar night and detector dropouts, and the days a hydrologist needs most are the days most often missing.</p>
+    </div>
+    <div class="why">
+      <figure class="why__photo" data-reveal>
+        <img src="img/photo-f49070497-1280.webp" srcset="img/photo-f49070497-960.webp 960w, img/photo-f49070497-1280.webp 1280w, img/photo-f49070497.webp 1920w" sizes="(min-width: 960px) 60vw, 100vw" width="1280" height="321" loading="lazy" decoding="async" alt="A snow-streaked mountain ridge under a heavy deck of cloud">
+        <figcaption>What a satellite sees on a winter day: more cloud than snow</figcaption>
+      </figure>
+      <div class="why__answer" data-reveal>
+        <p>SnowMapPy rebuilds the hidden pixels from what was actually observed: the second satellite, the terrain, and the days around it.</p>
+        <a class="more more--light" href="#method">How the method works<svg aria-hidden="true"><use href="#i-right"/></svg></a>
+      </div>
+      <dl class="why__facts" data-reveal>
+        <div><dt>500&nbsp;m</dt><dd>pixels, the full detail of the snow product</dd></div>
+        <div><dt>Daily</dt><dd>one map a day, for any period from 2000 to now</dd></div>
+        <div><dt>0&ndash;100</dt><dd>NDSI snow cover per pixel, with the filled pixels counted for every day</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ the method, as a flowchart -->
+<section class="section" id="method">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">The method</p>
+      <h2>Three kinds of evidence, applied in order</h2>
+      <p class="head__text">Each gap is filled by the most direct evidence available. For every day, the result counts the pixels that neither satellite saw clearly, and how many of them each step filled.</p>
+    </div>
+
+    <div class="flow panel" data-flow data-gaps="{{gaps}}">
+      <ol class="flow__chart">
+        <li><button class="node" type="button"><span class="node__n">1</span><span class="node__t">Two satellites</span><span class="node__in">Terra + Aqua</span></button></li>
+        <li><button class="node" type="button"><span class="node__n">2</span><span class="node__t">Snowline</span><span class="node__in">SRTM elevation</span></button></li>
+        <li><button class="node" type="button"><span class="node__n">3</span><span class="node__t">Days around</span><span class="node__in">Six-day window</span></button></li>
+        <li><button class="node" type="button"><span class="node__n">4</span><span class="node__t">Daily record</span><span class="node__in">Zarr + metadata</span></button></li>
+      </ol>
+
+      <div class="flow__body">
+        <div class="flow__text">
+          <article class="step">
+            <h3><span class="step__n">Step 1</span> Start with both satellites</h3>
+            <p>Terra passes in the morning and Aqua in the afternoon, and clouds move in between. Wherever Terra has no usable value (cloud, night, a saturated detector), Aqua&rsquo;s view of the same pixel takes its place.</p>
+            <p class="step__data">MOD10A1 and MYD10A1, version 6.1</p>
+          </article>
+          <article class="step">
+            <h3><span class="step__n">Step 2</span> Let the terrain settle the high ground</h3>
+            <p>On days with enough ground at the full value of 100, the method draws a snowline: the mean elevation of those pixels. A hidden pixel above that line is set to snow. All other gaps are left to the next step.</p>
+            <p class="step__data">Regional snowline, a local 5&nbsp;&times;&nbsp;5 snowline, or none</p>
+          </article>
+          <article class="step">
+            <h3><span class="step__n">Step 3</span> Fill the rest through time</h3>
+            <p>What is still missing is read from the same pixel on the days around it, three days back and two ahead: the last clear day before it or, if there is none, the first one after it. An interpolation between them is also possible.</p>
+            <p class="step__data">Nearest neighbour, linear, or cubic spline</p>
+          </article>
+          <article class="step">
+            <h3><span class="step__n">Step 4</span> Keep the record, and the audit trail</h3>
+            <p>The result holds one value from 0 to 100 per pixel and day, in a compact Zarr store with CF metadata. For each day it also counts what each step filled, and what stayed unknown.</p>
+            <p class="step__data">Here: {{filled_1}} pixels from Aqua, {{filled_2}} from the snowline, {{filled_3}} through time</p>
+          </article>
+          <button class="flow__play" type="button" hidden><svg aria-hidden="true"><use href="#i-play"/></svg><span>Play the steps</span></button>
+        </div>
+
+        <figure class="stage">
+          <p class="stage__count"><b data-gaps-now>{{gaps_first}}</b> <span>pixels without a value</span></p>
+          <div class="stage__map">
+            <div class="cells" aria-hidden="true">{{cells}}</div>
+            <svg class="stage__line" viewBox="0 0 16 10" preserveAspectRatio="none" aria-hidden="true"><path d="{{snowline}}"/></svg>
+            <span class="stage__linename" style="top:{{snowline_at}}" aria-hidden="true">snowline</span>
+          </div>
+          <ol class="stage__days" aria-hidden="true">
+            <li>&minus;3</li><li>&minus;2</li><li>&minus;1</li><li class="is-today">day</li><li>+1</li><li>+2</li>
+          </ol>
+          <figcaption>
+            <span class="key"><i class="key__scale"></i>Snow cover, 0 to 100</span>
+            <span class="key"><i class="key__gap"></i>No clear view</span>
+            <span class="key key--note">A sketch of one day, not data</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <p class="fine">This is the published method, and the app reproduces its values bit for bit. It was made for mountains: pixels below 1,000&nbsp;m are written as 0, snow-free, whatever the satellites saw. The elevation it needs covers the land from 56&deg;&nbsp;S to 60&deg;&nbsp;N. A pixel with no clear view anywhere in its six-day window stays empty.</p>
+  </div>
+</section>
+
+<!-- ================================================================ the app -->
+<section class="section" id="app">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">The app</p>
+      <h2>A whole study in one window</h2>
+      <p class="head__text">No notebook to maintain and no environment to repair. Every picture below is the app itself, showing a result it computed.</p>
+    </div>
+
+    <ol class="moves">
+      <li class="move">
+        <div class="move__text" data-reveal>
+          <span class="move__n">1</span>
+          <h3>Describe the study</h3>
+          <p>A shapefile in any coordinate system, two dates and a folder. The published defaults are already selected, and every option says in plain words what it changes.</p>
+        </div>
+        <a class="shot" href="app/new-run.webp" data-reveal><img data-shot="new-run" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="The New run screen of SnowMapPy: region, dates, result folder and the method's corrections, with a summary of the run beside them"></a>
+      </li>
+      <li class="move move--flip">
+        <div class="move__text" data-reveal>
+          <span class="move__n">2</span>
+          <h3>Let it run</h3>
+          <p>Download and gap-filling happen side by side, and finished days are saved in blocks of 32. Progress, time and memory stay in view. Stop whenever you like and resume from the days already on disk, or edit a finished run and run it again to compare options.</p>
+        </div>
+        <div class="move__shots" data-reveal>
+          <a class="shot shot--bare" href="app/card-run.webp"><img data-shot="card-run" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="A finished run in SnowMapPy: 177 of 177 days saved, four seconds taken, 50 megabytes of memory used at most"></a>
+          <a class="shot" href="app/home.webp"><img data-shot="home" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="The home screen of SnowMapPy: the latest run with all its days saved, a Results ready card with the days of snow cover saved, the newest day and the number of regions, and the list of runs, each with its dates, a progress bar and its state"></a>
+        </div>
+      </li>
+      <li class="move move--wide">
+        <div class="move__text" data-reveal>
+          <span class="move__n">3</span>
+          <h3>Read the result</h3>
+          <p>The result opens in the same window, on its snowiest day. Nothing to load, nothing to plot by hand.</p>
+        </div>
+        <div class="results">
+          <figure class="result result--8" data-reveal>
+            <a class="shot shot--bare" href="app/card-region.webp"><img data-shot="card-region" sizes="(min-width: 960px) 62vw, 100vw" loading="lazy" decoding="async" alt="The region's statistics in SnowMapPy: area under snow, largest extent, and the share of the region under snow day by day"></a>
+            <figcaption><b>The region in numbers.</b> Snow-covered area day by day, as a typical year, or year by year.</figcaption>
+          </figure>
+          <figure class="result result--4" data-reveal>
+            <a class="shot shot--bare" href="app/card-pixel.webp"><img data-shot="card-pixel" sizes="(min-width: 960px) 31vw, 100vw" loading="lazy" decoding="async" alt="NDSI snow cover at one pixel in SnowMapPy, as a chart through the winter, with its coordinates and a button to save the series as CSV"></a>
+            <figcaption><b>Any pixel, as a series.</b> Click the map or type coordinates, then save the series.</figcaption>
+          </figure>
+          <figure class="result result--4" data-reveal>
+            <a class="shot shot--bare" href="app/card-gaps.webp"><img data-shot="card-gaps" sizes="(min-width: 960px) 31vw, 100vw" loading="lazy" decoding="async" alt="The Gaps filled each day chart in SnowMapPy: for every day, the share of pixels without a clear view and the share each correction filled"></a>
+            <figcaption><b>Observed or inferred.</b> For every day, how much was hidden and which step filled it.</figcaption>
+          </figure>
+          <figure class="result result--8" data-reveal>
+            <a class="shot shot--bare" href="app/card-fsc.webp"><img data-shot="card-fsc" sizes="(min-width: 960px) 62vw, 100vw" loading="lazy" decoding="async" alt="The Fractional snow cover card in SnowMapPy: four published equations with the one recommended for the region marked, a custom equation open with its own numbers, the curve of the equation in use, the NDSI threshold, and a button to save fractional snow cover as a Zarr store"></a>
+            <figcaption><b>From NDSI to fractional snow cover.</b> Published equations, with the one that suits your region marked, or your own numbers and threshold. Save it as a Zarr store of its own, which keeps growing when the run is kept up to date.</figcaption>
+          </figure>
+          <figure class="result result--6" data-reveal>
+            <a class="shot shot--bare" href="app/card-snow-days.webp"><img data-shot="card-snow-days" sizes="(min-width: 960px) 46vw, 100vw" loading="lazy" decoding="async" alt="The Snow days map in SnowMapPy: the share of days with snow in each pixel over the whole period"></a>
+            <figcaption><b>One day, or the whole season.</b> Step through the days, or map the share of them that had snow.</figcaption>
+          </figure>
+          <figure class="result result--6" data-reveal>
+            <a class="shot shot--bare" href="app/card-save.webp"><img data-shot="card-save" sizes="(min-width: 960px) 46vw, 100vw" loading="lazy" decoding="async" alt="The Save in other formats card in SnowMapPy with CSV of the region chosen: a box to tick for each column, from the area under snow and the mean snow fraction to the pixels each correction filled"></a>
+            <figcaption><b>Out to the tools you already use.</b> GeoTIFF for a GIS, NetCDF for a model, a CSV with the columns you choose for a spreadsheet. The Zarr store itself opens directly in xarray.</figcaption>
+          </figure>
+        </div>
+      </li>
+      <li class="move">
+        <div class="move__text" data-reveal>
+          <span class="move__n">4</span>
+          <h3>Keep it up to date</h3>
+          <p>For a season still under way, leave the end date open. The result grows in the same Zarr store as Earth Engine adds days, with no gap, and the latest days are redone so that late images still count. SnowMapPy checks every 6 hours from its icon by the clock and tells you once when new days are in.</p>
+        </div>
+        <a class="shot shot--bare" href="app/card-kept.webp" data-reveal><img data-shot="card-kept" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="The Dates card of a new run in SnowMapPy with Keep up to date turned on: a start date, no end date, and a note that the result follows the newest MODIS day and is checked for new days every 6 hours"></a>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================================================================ speed and exactness -->
+<section class="night" id="performance">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">Performance</p>
+      <h2>Fast enough to try every option, exact enough to cite</h2>
+      <p class="head__text">The engine is a ground-up rewrite of the published implementation. It streams, so memory holds one batch of days at a time, however long the series, and the values it writes are the reference&rsquo;s own.</p>
+    </div>
+    <div class="proof">
+      <div class="races" data-reveal>
+        <div class="race">
+          <p class="race__name">A year over a real basin, download included</p>
+          <p class="race__row"><span>Reference</span><i style="--share:1"></i><b>7&nbsp;min 51&nbsp;s</b></p>
+          <p class="race__row race__row--new"><span>SnowMapPy</span><i style="--share:.032"></i><b>15&nbsp;s</b></p>
+          <p class="race__gain"><b>31&times;</b> faster</p>
+        </div>
+        <div class="race">
+          <p class="race__name">Memory used at most, over 1,920 days</p>
+          <p class="race__row"><span>Reference</span><i style="--share:1"></i><b>2,324&nbsp;MB</b></p>
+          <p class="race__row race__row--new"><span>SnowMapPy</span><i style="--share:.053"></i><b>123&nbsp;MB</b></p>
+          <p class="race__gain"><b>19&times;</b> less</p>
+        </div>
+      </div>
+      <ul class="claims" data-reveal>
+        <li><b>Identical values</b> Every pixel of every day matches the published reference bit for bit, across all nine combinations of the method&rsquo;s options.</li>
+        <li><b>Flat memory</b> Four times more days moved the memory peak by 3&nbsp;%.</li>
+        <li><b>Smaller results</b> 45 to 76&nbsp;% less on disk than the reference writes, on three real data sets.</li>
+      </ul>
+    </div>
+    <p class="fine">The reference is the published version of SnowMapPy, on the same laptop (Core i7-13620H, 32&nbsp;GB, 4&nbsp;MB/s), default method. Time: 437&nbsp;&times;&nbsp;438 pixels over 2024, from the start to the saved maps, one run each. Short runs over small basins were 4 to 6 times faster. With the days already on disk, the computation alone is about 40 times faster on two real regions. Memory: 256&nbsp;&times;&nbsp;256 pixels, days already on disk.</p>
+  </div>
+</section>
+
+<!-- ================================================================ AI assistants -->
+<section class="section" id="assistants">
+  <div class="wrap duo">
+    <div class="duo__text">
+      <p class="label">AI assistants</p>
+      <h2>Or describe the study, and let your assistant run it</h2>
+      <p>SnowMapPy includes an MCP server: the open standard that lets an AI assistant work with a program. Connect yours once from the app, then ask in plain language. The assistant checks the settings, starts the run, follows it and reads the result back to you.</p>
+    </div>
+
+    <div class="relay panel" data-relay>
+      <div class="relay__node relay__node--you">
+        <p class="relay__who">You</p>
+        <p class="relay__ask">&ldquo;Fill the gaps over my catchment for last winter, then tell me which day had the most snow.&rdquo;</p>
+      </div>
+      <span class="relay__wire" aria-hidden="true"></span>
+      <div class="relay__node">
+        <p class="relay__who">Your AI assistant</p>
+        <p class="relay__note">decides which tools to call, and in what order</p>
+      </div>
+      <span class="relay__wire" aria-hidden="true"><em>MCP, on your computer</em></span>
+      <div class="relay__node relay__node--tools">
+        <p class="relay__who">SnowMapPy</p>
+        <dl class="tools">
+          <div><dt>Plan</dt><dd><code data-call="1">describe_options</code><code>auth_status</code><code data-call="2">validate_job</code></dd></div>
+          <div><dt>Run</dt><dd><code data-call="3">start_job</code><code data-call="4">job_status</code><code>cancel_job</code><code>resume_job</code><code>list_jobs</code></dd></div>
+          <div><dt>Read</dt><dd><code data-call="5">summarize_output</code><code>preview_image</code><code data-call="6">pixel_series</code><code>inspect_metadata</code></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap assist">
+    <a class="shot" href="app/assistant.webp" data-reveal><img data-shot="assistant" sizes="(min-width: 960px) 56vw, 100vw" loading="lazy" decoding="async" alt="The Connect an AI assistant screen of SnowMapPy: the folders it may use (example folders here), the entry to give to Claude Desktop, Claude Code, ChatGPT, Gemini or another assistant, and requests to try"></a>
+    <div data-reveal>
+      <ul class="ticks">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>It runs on your computer.</b> The server is a local program. There is nothing to host and no key to hand over.</span></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>Only in the folders you allow.</b> It reads and writes nowhere else.</span></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><b>Sign-in stays with you.</b> An assistant can see whether you are signed in to Earth Engine. Only you can sign in.</span></li>
+      </ul>
+      <p class="fits">Set up from the app for Claude Desktop, Claude Code, ChatGPT and Gemini (through Google&rsquo;s Antigravity), and open to any other MCP client.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ privacy and the Google sign-in -->
+<section class="section" id="privacy">
+  <div class="wrap">
+    <div class="head">
+      <p class="label">Privacy and your Google account</p>
+      <h2>It reads satellite data and your email address, and asks Google for nothing else</h2>
+      <p class="head__text">The imagery comes from Google Earth Engine, which needs a sign-in. SnowMapPy uses yours to read public satellite data under your own project, and has no server of its own for anything to be sent to.</p>
+    </div>
+
+    <div class="route panel" data-reveal>
+      <div class="route__end">
+        <p class="route__name">Your computer</p>
+        <ul>
+          <li>SnowMapPy</li>
+          <li>Your regions, runs and results</li>
+          <li>Your sign-in, in Windows Credential Manager</li>
+        </ul>
+      </div>
+      <div class="route__wires" aria-hidden="true">
+        <p class="route__wire"><span>your region and dates</span><i></i></p>
+        <p class="route__wire route__wire--back"><span>MODIS snow cover, SRTM elevation</span><i></i></p>
+      </div>
+      <div class="route__end">
+        <p class="route__name">Google</p>
+        <ul>
+          <li>Sign-in with your Google account</li>
+          <li>Earth Engine, read-only</li>
+        </ul>
+      </div>
+      <p class="route__none"><svg aria-hidden="true"><use href="#i-none"/></svg><span><b>Nothing goes to SnowMapPy&rsquo;s authors.</b> No analytics, no telemetry, no advertising, no account with us.</span></p>
+    </div>
+
+    <div class="scopes" data-reveal>
+      <div class="scope">
+        <p class="scope__ask"><code>openid</code> <code>email</code></p>
+        <h3>To show which account is signed in</h3>
+        <p>Your email address appears on the app&rsquo;s Earth Engine account page, and nowhere else.</p>
+      </div>
+      <div class="scope">
+        <p class="scope__ask"><code>earthengine.readonly</code></p>
+        <h3>To read snow cover and elevation</h3>
+        <p>Only for the regions and dates you choose. A run you keep up to date also checks every 6 hours for new days of its region, until you turn its updates off. Read-only means SnowMapPy cannot change or delete anything in your Google account.</p>
+      </div>
+      <div class="scope">
+        <p class="scope__ask">Yours to end</p>
+        <h3>Sign out, or revoke access, at any time</h3>
+        <p>Signing out in the app removes the sign-in from your computer. You can also remove SnowMapPy in your <a href="https://myaccount.google.com/permissions">Google Account permissions</a>.</p>
+      </div>
+    </div>
+
+    <p class="fine fine--wide">Google user data is not sent to the authors or to anyone else, is not sold, and is not used for advertising or to train AI models. SnowMapPy&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. The background map behind your results is downloaded from OpenFreeMap, which sees an IP address and the tiles requested, and no account. The full text is in the <a href="privacy/">privacy policy</a> and the <a href="terms/">terms of use</a>.</p>
+  </div>
+</section>
+
+<!-- ================================================================ the science -->
+<section class="section" id="science">
+  <div class="wrap duo duo--top">
+    <div class="duo__text">
+      <p class="label">The science</p>
+      <h2>A published method, not a black box</h2>
+      <p>SnowMapPy began as a Python package for snow cover mapping in mountain regions, first presented at the EGU General Assembly in 2025 and described in a peer-reviewed paper in SoftwareX in 2026. The desktop app and the package are separate projects built on the same engine, so a map from one is the map from the other.</p>
+      <p>{{data_lead}}</p>
+      {{repos}}
+    </div>
+    <div class="papers">
+      <article class="paper" data-reveal>
+        <p class="paper__where">SoftwareX &middot; 2026</p>
+        <h3>SnowMapPy: An automated GEE Python tool for snow cover mapping and monitoring in the Moroccan Atlas Mountains</h3>
+        <p>Elyoussfi, H., Bechri, H., Bousbaa, M., Belaqziz, S., Sproles, E. A., Acharki, S., Chehbouni, A., and Boudhar, A. Volume 35, 103006.</p>
+        <a class="more" href="https://doi.org/10.1016/j.softx.2026.103006">doi:10.1016/j.softx.2026.103006<svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      </article>
+      <article class="paper" data-reveal>
+        <p class="paper__where">EGU General Assembly 2025 &middot; Conference abstract EGU25-20632</p>
+        <h3>SnowMapPy v1.0: A Python Package for Automated Snow Cover Mapping and Monitoring in Mountain Regions</h3>
+        <p>Elyoussfi, H., Boudhar, A., Belaqziz, S., Bousbaa, M., Bechri, H., Sproles, E. A., and Benzhair, F.</p>
+        <a class="more" href="https://doi.org/10.5194/egusphere-egu25-20632">doi:10.5194/egusphere-egu25-20632<svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      </article>
+      <article class="paper" data-reveal>
+        <p class="paper__where">Int. J. Applied Earth Observation and Geoinformation &middot; 2024</p>
+        <h3>An accurate snow cover product for the Moroccan Atlas Mountains</h3>
+        <p>Bousbaa, M., et al. Volume 129, 103851.</p>
+        <a class="more" href="https://doi.org/10.1016/j.jag.2024.103851">doi:10.1016/j.jag.2024.103851<svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      </article>
+      <div class="sources" data-reveal>
+        <h3>What it reads</h3>
+        <ul class="data">
+{{data_rows}}
+        </ul>
+        <a class="more" href="data-sources/">All sources and their citations<svg aria-hidden="true"><use href="#i-right"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ download -->
+<section class="get" id="download">
+  <div class="get__card wrap">
+    <img class="get__photo" src="img/photo-f70185990-1280.webp" srcset="img/photo-f70185990-960.webp 960w, img/photo-f70185990-1280.webp 1280w, img/photo-f70185990.webp 1920w" sizes="100vw" width="1280" height="960" loading="lazy" decoding="async" alt="">
+    <div class="get__copy">
+      <h2>Your region, every day since 2000</h2>
+      <p>SnowMapPy is free for everyone, under the MIT licence. Google Earth Engine, where the data comes from, is free for research, teaching and other non-commercial use, under Google&rsquo;s own terms.</p>
+      {{get}}
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <a class="wordmark" href="#top"><img src="img/mark.png" alt="" width="26" height="26">SnowMapPy</a>
+    <ul class="foot__links">
+      <li><a href="guide/">User guide</a></li>
+      <li><a href="privacy/">Privacy policy</a></li>
+      <li><a href="terms/">Terms of use</a></li>
+      <li><a href="data-sources/">Data sources</a></li>
+      <li><a href="administrators/">For IT administrators</a></li>
+      {{contact}}
+    </ul>
+    <p class="foot__small">&copy; {{year}} {{publisher}}. <a href="data-sources/#photographs">Photo credits</a>. Type: Reddit Sans.</p>
+    <button class="foot__motion" type="button" data-motion-switch hidden></button>
+  </div>
+</footer>
+
+<!-- if the file does not arrive, the page falls back to its no-script layout, where nothing waits to be shown -->
+<script src="site.js" defer onerror="document.documentElement.className=''"></script>
+</body>
+</html>

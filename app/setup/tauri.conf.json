@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SnowMapPy",
+  "identifier": "org.snowmappy.setup",
+  "build": { "frontendDist": "dist" },
+  "app": {
+    "windows": [
+      {
+        "title": "SnowMapPy setup",
+        "url": "setup.html",
+        "width": 760,
+        "height": 520,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "publisher": "The SnowMapPy authors",
+    "copyright": "Copyright (c) 2025 the SnowMapPy authors, MIT licence",
+    "icon": ["../src-tauri/icons/icon.ico"]
+  }
+}

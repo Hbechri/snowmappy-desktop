@@ -1,0 +1,22 @@
+# built
+target/
+node_modules/
+app/dist/
+app/setup/dist/
+app/setup/gen/
+app/src-tauri/gen/
+app/src-tauri/binaries/
+website/dist/
+
+# the checks' inputs and pictures
+checks/fixtures/
+checks/golden/
+checks/results/
+
+# never to be committed: signing keys, sign-in files
+*.key
+client_secret*.json
+.env
+
+.DS_Store
+Thumbs.db

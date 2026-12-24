@@ -1,0 +1,11 @@
+name: An idea or a question
+description: Something SnowMapPy could do, or something the guide does not answer
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or question
+      description: What you are working on, and what would help
+    validations:
+      required: true

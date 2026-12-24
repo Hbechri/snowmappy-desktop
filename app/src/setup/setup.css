@@ -1,0 +1,41 @@
+/* The setup window (Setup.tsx): the app's title bar and its two panels, at a fixed 760 x 520.
+   The blue panel holds the steps, the white one the page, its buttons always at the bottom
+   right so the eye finds them in the same place on every step. */
+
+.install { display: grid; grid-template-rows: 40px minmax(0, 1fr); height: 100vh; }
+.install-sheet { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 16px; padding: 0 16px 16px; min-height: 0; }
+
+.install-side { align-content: start; grid-template-rows: auto auto 1fr; gap: 20px; user-select: none; }
+.install-side::after { top: auto; right: -88px; bottom: -72px; width: 260px; }
+.install-side h2 { font-size: 15px; font-weight: 500; color: var(--lavender); }
+.install-side .steps.live li { grid-template-columns: 28px minmax(0, 1fr); min-height: 40px; }
+.install-side .steps.live [data-done] > span:not(.step-mark) { text-decoration: none; }
+.install-side .steps.live li:not([data-done], [data-next]) > span:not(.step-mark) { color: rgb(255 255 255 / 0.76); }
+.install-side small { align-self: end; color: var(--lavender); }
+
+.install-main { display: flex; flex-direction: column; gap: 16px; padding: 32px 32px 24px; overflow-y: auto; scrollbar-gutter: auto; border-radius: var(--r-panel); }
+.install-main h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+.install-main .lede { color: var(--ink-2); max-width: 56ch; margin-top: -8px; }
+.install-main .lede .path { color: var(--ink); font-size: inherit; }
+.install-fields { display: grid; gap: 4px; }
+.install-fields .switch { padding-bottom: 0; }
+.install-actions { display: flex; align-items: center; justify-content: end; gap: 8px; margin-top: auto; padding-top: 8px; }
+/* the terms sit with the button they unlock */
+.install-accept { flex: 1; display: flex; align-items: start; gap: 12px; margin-right: 16px; font-size: 14px; color: var(--ink-2); }
+.install-accept input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--indigo); }
+.install-accept label { cursor: pointer; }
+.install-accept .link { font-weight: 500; color: var(--indigo); }
+
+/* the install takes seconds and says nothing of its progress: a bar that runs, not a percentage */
+.install-progress { position: relative; height: 4px; margin-top: 8px; border-radius: 999px; background: var(--wash); overflow: hidden; }
+.install-progress::after { content: ""; position: absolute; inset: 0; width: 32%; border-radius: inherit; background: var(--indigo); animation: install-run 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes install-run { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
+@media (prefers-reduced-motion: reduce) {
+  .install-progress::after { width: 100%; animation: install-wait 1.6s ease-in-out infinite alternate; }
+  @keyframes install-wait { from { opacity: 0.35; } to { opacity: 1; } }
+}
+
+.install-parts { display: grid; gap: 12px; margin-top: 16px; }
+.install-parts > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; }
+.install-parts dt { font-weight: 500; }
+.install-parts dd { color: var(--ink-2); }

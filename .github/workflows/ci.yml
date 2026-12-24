@@ -1,0 +1,94 @@
+# Build the app as it ships (without a Google sign-in client: this build cannot download) and look
+# at it as a person would: what is inside the setup file, the setup window, and the app's own window
+# through a run on made-up inputs. The website is built too. release.yml makes the real one.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: App and setup program
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build the setup program
+        working-directory: app
+        env:
+          SNOWMAPPY_OAUTH_CLIENT_ID: none
+          SNOWMAPPY_OAUTH_CLIENT_SECRET: none
+        run: |
+          npm ci
+          npm run installer
+
+      - name: What is inside the setup program
+        run: python checks/installer_check.py
+
+      - name: The setup window
+        run: node checks/setup_check.mjs
+
+      # the inputs are made up, and what each must give is computed by the published reference
+      - name: Inputs and their published values
+        run: |
+          engine=$(cargo metadata --format-version 1 | python -c "import json,sys,pathlib; print(next(pathlib.Path(p['manifest_path']).parents[2].as_posix() for p in json.load(sys.stdin)['packages'] if p['name'] == 'snowmappy-core'))")
+          python -m pip install -q -c "$engine/bench/reference-constraints.txt" "git+https://github.com/haytamelyo/SnowMapPy@5e13e83"
+          cp -r "$engine/bench" "$RUNNER_TEMP/bench"
+          make="python $RUNNER_TEMP/bench/make_fixtures.py synthetic"
+          $make --name synth_edge --size 150x200 --days 60 --seed 3 --edge
+          $make --name synth256 --size 256x256 --days 120 --combos nearest_old
+          $make --name synth256_480 --size 256x256 --days 480 --combos nearest_old
+          mv "$RUNNER_TEMP/bench/fixtures" checks/fixtures
+
+      - name: The app's values are the published ones, bit for bit
+        run: python checks/values_check.py --app target/app/snowmappy-app.exe --bench "$RUNNER_TEMP/bench"
+
+      - name: The app's window
+        run: node checks/app_check.mjs
+
+      # on top of the build above: the same profile and features
+      - name: The app's own unit tests
+        run: cargo test --profile app -p snowmappy-app --features tauri/custom-protocol
+
+      - name: Keep the pictures and the setup program
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: look
+          path: |
+            checks/results/*.png
+            target/app/bundle/*_setup.exe
+          retention-days: 7
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node website/build.mjs

@@ -1,0 +1,54 @@
+/* The guide, the legal texts and the other pages of text: plain and readable. One white sheet on
+   the mist ground, the app's font, Ink text at 17/1.65, sections in 20px, links in indigo. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--mist); color: var(--ink-1); font: 400 17px/1.65 var(--brand-font); -webkit-font-smoothing: antialiased; }
+a { color: var(--indigo); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(47 64 213 / .4); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 4px; }
+
+.skip { position: absolute; left: 16px; top: -48px; padding: 8px 14px; background: #fff; border-radius: 999px; z-index: 2; }
+.skip:focus { top: 12px; }
+
+.top__in, .bottom__in, .text { width: min(100% - 48px, 760px); margin-inline: auto; }
+.top { padding: 20px 0; }
+.top__in { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.top .wordmark { text-decoration: none; }
+.top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.top nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; color: var(--ink-2); font-weight: 500; font-size: 15px; text-decoration: none; }
+.top nav a:hover { background: var(--haze); }
+.top nav a[aria-current] { background: #fff; color: var(--indigo-ink); }
+
+.text { background: #fff; border-radius: 24px; padding: 48px 56px 56px; }
+.text h1 { font: 600 36px/1.15 var(--brand-font); letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance; }
+.text h2 { font: 600 20px/1.3 var(--brand-font); letter-spacing: -0.01em; margin: 40px 0 12px; scroll-margin-top: 24px; }
+.text h3 { font: 600 17px/1.4 var(--brand-font); margin: 28px 0 8px; scroll-margin-top: 24px; }
+.text p, .text ul, .text ol { margin: 0 0 16px; max-width: 68ch; }
+.text ul, .text ol { padding-left: 22px; }
+.text ol > li::marker { color: var(--indigo); font-weight: 600; font-variant-numeric: tabular-nums; }
+.text .picture { margin: 24px 0; max-width: none; }
+.text .picture img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--line-soft); }
+.text .contents { margin: 24px 0 8px; padding: 16px 20px; border-radius: 16px; background: var(--haze); }
+.text .contents ul { columns: 2; column-gap: 32px; margin: 0; padding: 0; list-style: none; max-width: none; }
+.text .contents li { margin: 0; break-inside: avoid; }
+.text .contents a { display: block; padding: 5px 0; font-size: 15px; font-weight: 500; text-decoration: none; }
+.text .contents a:hover { text-decoration: underline; }
+.text li { margin-bottom: 10px; }
+.text li::marker { color: var(--periwinkle); }
+.text code { font: 400 0.88em/1 var(--brand-mono); background: var(--wash); color: var(--indigo-ink); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.text a { overflow-wrap: anywhere; }
+
+.bottom { padding: 28px 0 40px; color: var(--ink-3); font-size: 14px; }
+.bottom__in { display: flex; gap: 8px 24px; flex-wrap: wrap; }
+.bottom__in > span { margin-right: auto; }
+.bottom a { color: var(--ink-2); }
+
+@media (max-width: 639px) {
+  body { font-size: 16px; }
+  .top__in, .bottom__in, .text { width: min(100% - 24px, 760px); }
+  .text { padding: 28px 20px 32px; border-radius: 16px; }
+  .text h1 { font-size: 28px; }
+  .text h2 { font-size: 18px; margin-top: 32px; }
+  .text .contents ul { columns: 1; }
+}

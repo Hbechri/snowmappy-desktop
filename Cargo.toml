@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["app/src-tauri", "app/mcp", "app/setup"]
+
+[workspace.package]
+version = "0.9.0" # the version of the app; app/package.json says it too
+edition = "2024"
+license = "MIT"
+publish = false
+
+# What computes the snow maps: the engine of the Python package, at one commit. Its own tests hold
+# every value to the published reference, bit for bit; .github/workflows/ci.yml does it again here.
+[workspace.dependencies]
+snowmappy-core = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
+snowmappy-ee = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
+snowmappy-jobs = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
+snowmappy-mcp = { git = "https://github.com/haytamelyo/SnowMapPy", rev = "949843d5e35e25ed24338c04a434644f01794cc5" }
+
+# the programs that ship (npm run installer, in app/)
+[profile.app]
+inherits = "release"
+lto = true
+codegen-units = 1
+strip = true

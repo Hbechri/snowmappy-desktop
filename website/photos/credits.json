@@ -1,0 +1,51 @@
+{
+ "note": "Credits for the photographs in this folder. The build lists the ones the home page uses on /data-sources/#photographs.",
+ "photos": [
+  {
+   "file": "photo-f70185990.webp",
+   "files": [
+    "photo-f70185990-960.webp",
+    "photo-f70185990-1280.webp",
+    "photo-f70185990.webp"
+   ],
+   "id": "f70185990",
+   "alt": "Jebel Ouanoukrim, Morocco",
+   "by": "Belkasry",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Jebel_Ouanoukrim,_Morocco.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f49070497.webp",
+   "files": [
+    "photo-f49070497-960.webp",
+    "photo-f49070497-1280.webp",
+    "photo-f49070497.webp"
+   ],
+   "id": "f49070497",
+   "alt": "Toubkal, high atlas mountains",
+   "by": "amine iken",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Toubkal,_high_atlas_mountains.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f64753479.webp",
+   "files": [
+    "photo-f64753479-960.webp",
+    "photo-f64753479-1280.webp",
+    "photo-f64753479.webp",
+    "photo-f64753479-780x975.webp"
+   ],
+   "id": "f64753479",
+   "alt": "Snowy mountain range",
+   "by": "MonikaP",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Snowy_mountain_range.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

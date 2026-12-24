@@ -1,0 +1,32 @@
+name: Something went wrong
+description: The app stopped, said something you do not understand, or gave a result you do not expect
+labels: [problem]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Leave out your email address and the id of your Cloud project.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw. The app's exact words help most; a picture can be dropped here.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of SnowMapPy
+      description: Settings, under About SnowMapPy
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version of Windows
+      placeholder: Windows 11 25H2
+  - type: textarea
+    id: run
+    attributes:
+      label: The run, if it is about one
+      description: The size of the region, the dates and the method. "About this run" on the run's page lists them.

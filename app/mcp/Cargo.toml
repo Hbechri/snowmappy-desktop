@@ -1,0 +1,18 @@
+[package]
+name = "snowmappy-assistant"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The server that lets an AI assistant use SnowMapPy, installed beside the app"
+
+# the name the "Connect an AI assistant" screen gives to assistants
+[[bin]]
+name = "snowmappy-mcp"
+path = "src/main.rs"
+
+[dependencies]
+snowmappy-mcp = { workspace = true }
+
+[build-dependencies]
+tauri-winres = "0.3"
