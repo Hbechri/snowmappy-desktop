@@ -1,9 +1,9 @@
 ; Runs inside the installer Tauri builds (installerHooks in tauri.installer.conf.json).
 ;
-; Windows lets a file in use be renamed, not replaced or deleted. What others have open is put aside
-; under another name, and deleted by the next installer: the program, which an antivirus service may
-; hold for good (tauri-apps/tauri#16809), and the assistant server and PROJ's libraries, which an AI
-; assistant may be running.
+; Windows lets a file in use be renamed, not replaced or deleted. What others may have open is put
+; aside under another name: the program, which an antivirus service may hold for good
+; (tauri-apps/tauri#16809), and the assistant server and PROJ's libraries, which an AI assistant may
+; be running. It is deleted at the end, or by the next installer if somebody still holds it.
 
 ; A file that cannot be written stops the installation (.onInstFailed below). By default a silent
 ; installer skips it and still says that all went well.
@@ -31,11 +31,16 @@ Var SnowUpdate ; 1: the app itself started this installer
   FindClose $R8
 !macroend
 
+; Delete what was put aside, now or by an earlier installer, and nobody holds.
+!macro SNOWMAPPY_CLEAR
+  Delete "$INSTDIR\snowmappy-*.old"
+  Delete "$INSTDIR\proj\bin\*.old"
+!macroend
+
 !macro SNOWMAPPY_STAMP
   System::Call 'kernel32::GetTickCount() i .s'
   Pop $SnowStamp
-  Delete "$INSTDIR\snowmappy-*.old"
-  Delete "$INSTDIR\proj\bin\*.old"
+  !insertmacro SNOWMAPPY_CLEAR
 !macroend
 
 ; Put the program `exe` aside once no copy of it runs. With its pages, the installer does not wait:
@@ -84,14 +89,17 @@ Var SnowUpdate ; 1: the app itself started this installer
   FindClose $R8
 !macroend
 
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro SNOWMAPPY_CLEAR
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro SNOWMAPPY_STAMP
   !insertmacro SNOWMAPPY_FREE "${MAINBINARYNAME}.exe"
   !insertmacro SNOWMAPPY_FREE "snowmappy-mcp.exe"
   !insertmacro CheckIfAppIsRunning "$INSTDIR\snowmappy-mcp.exe" "The SnowMapPy assistant server"
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
-  Delete "$INSTDIR\snowmappy-*.old"
-  Delete "$INSTDIR\proj\bin\*.old"
+  !insertmacro SNOWMAPPY_CLEAR
 !macroend
 
 ; "Delete the application data" was ticked: the run records and the sign-in go as well, never a result.
@@ -104,6 +112,15 @@ Var SnowUpdate ; 1: the app itself started this installer
     System::Call 'advapi32::CredDeleteW(w "refresh.SnowMapPy Earth Engine", i 1, i 0)'
     System::Call 'advapi32::CredDeleteW(w "account.SnowMapPy Earth Engine", i 1, i 0)'
     System::Call 'advapi32::CredDeleteW(w "client.SnowMapPy Earth Engine", i 1, i 0)'
+    ; the window's own data, which Tauri has just deleted, but for what its browser still held: that
+    ; ends a moment after the window
+    ${For} $R8 1 40
+      ${IfNot} ${FileExists} "$LOCALAPPDATA\${BUNDLEID}\*.*"
+        ${ExitFor}
+      ${EndIf}
+      Sleep 250
+      RMDir /r "$LOCALAPPDATA\${BUNDLEID}"
+    ${Next}
   ${EndIf}
 !macroend
 

@@ -35,6 +35,8 @@ jobs:
         with:
           python-version: '3.13'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true # a check that fails does not cost the next run its build
 
       - name: Build the setup program
         working-directory: app
@@ -47,6 +49,16 @@ jobs:
 
       - name: What is inside the setup program
         run: python checks/installer_check.py
+
+      # everything runs as administrator here, and then a window's browser takes its flags from the
+      # computer's policies, not from the environment as the checks give them
+      - name: Let the checks look into the windows
+        shell: pwsh
+        run: |
+          $flags = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $flags -Force | Out-Null
+          Set-ItemProperty $flags (Get-Item target/app/bundle/*_setup.exe).Name '--remote-debugging-port=9334'
+          Set-ItemProperty $flags snowmappy-app.exe '--remote-debugging-port=9333'
 
       - name: The setup window
         run: node checks/setup_check.mjs

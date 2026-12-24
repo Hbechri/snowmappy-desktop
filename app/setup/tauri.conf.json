@@ -7,6 +7,7 @@
     "windows": [
       {
         "title": "SnowMapPy setup",
+        "create": false,
         "url": "setup.html",
         "width": 760,
         "height": 520,

@@ -137,14 +137,18 @@ fn main() {
         let _ = run(&[], None);
         return;
     }
-    // what the window's browser keeps goes where Windows cleans up: nothing uninstalls this program
-    if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_none() {
-        // SAFETY: nothing else runs yet
-        unsafe { std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", std::env::temp_dir().join("snowmappy-setup")) };
-    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            // what the window's browser keeps goes where Windows cleans up: nothing uninstalls this program
+            let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            if window.data_directory(std::env::temp_dir().join("snowmappy-setup")).build().is_err() {
+                let _ = run(&[], None); // the installer's own pages need no browser
+                std::process::exit(0);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![about, choose_folder, install, launch, classic, open_link])
         .run(tauri::generate_context!())
         .expect("the setup window could not start");
