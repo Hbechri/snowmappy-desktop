@@ -125,7 +125,7 @@ export function Region(props: { path: string; result: Result; snow: Snow; asFrac
       left = true;
       clearTimeout(wait);
     };
-  }, [path, result.written, asked]);
+  }, [path, result, asked]);
   const north = result.bounds[1] + result.bounds[3] >= 0;
   const seen = useMemo(() => series && summarise(series, result.first_day, north), [read, props.asFraction, result.first_day, north]);
   const today = Math.min(step, (series?.snow_km2.length ?? 1) - 1);

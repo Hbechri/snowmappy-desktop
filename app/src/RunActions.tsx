@@ -28,7 +28,7 @@ export function DeleteRun({ run, later, onClose, onDeleted }: { run: Run | null;
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [another, setAnother] = useState(false);
-  const replaced = !!later || another;
+  const replaced = !!run && hasOutput(run) && (!!later || another);
   useEffect(() => {
     if (!run || dialog.current?.open) return;
     setResult(false);

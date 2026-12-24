@@ -112,7 +112,8 @@ function DayMap(props: { path: string; result: Result; step: number; snow?: Snow
     };
   }, [path, west, south, east, north]);
 
-  // the picture of the day, or of the snow days; an answer for a day the slider has already left is dropped
+  // the picture of the day, or of the snow days, drawn again when the result was opened again (an update may
+  // have computed that day anew); an answer for a day the slider has already left is dropped
   useEffect(() => {
     if (!map) return;
     let left = false;
@@ -145,7 +146,7 @@ function DayMap(props: { path: string; result: Result; step: number; snow?: Snow
     return () => {
       left = true;
     };
-  }, [map, path, step, snow, snowDays, west, south, east, north]);
+  }, [map, path, result, step, snow, snowDays]);
 
   useEffect(() => {
     if (!map || !pixel) return;
@@ -267,9 +268,9 @@ export default function ResultView({ path, written, live, shapefile, job, made, 
     chosenPixel.current = typing.current = false;
     asked.current++;
   }, [path]);
-  // a pixel being watched during a run gains the days saved since
+  // a pixel being watched during a run gains the days saved since, and those an update computed again
   const [lon, lat] = [pixel?.lon, pixel?.lat];
-  useEffect(() => void (lon != null && lat != null && pick(lon, lat)), [result?.written]);
+  useEffect(() => void (lon != null && lat != null && pick(lon, lat)), [result]);
 
   // how snow is read: the stored NDSI, or a fraction of each pixel from an equation; until one
   // is chosen, the threshold and equation recommended for where the region lies

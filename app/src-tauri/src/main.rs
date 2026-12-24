@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock, RwLockReadGuard, mpsc};
 use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
-use snowmappy_core::time;
+use snowmappy_core::{store, time};
 use snowmappy_jobs::results::{Region, Snow, Store};
 use snowmappy_jobs::{Res, utc};
 use tauri::menu::{Menu, MenuItem};
@@ -267,8 +267,9 @@ async fn delete_job(id: String, result: bool) -> Answer<()> {
             if here.is_some() && snowmappy_jobs::list(&folder)?.iter().any(|other| other["id"] != run["id"] && holds(other) && place(other) == here) {
                 return Err(format!("{name}.zarr is now the result of another run: remove this run without it").into());
             }
-            // the run that saved another result there may have left the list since: each result knows its own id
-            let there = Store::open(&Path::new(out).join(format!("{name}.zarr"))).map_or(Value::Null, |store| store.attributes()["store"]["id"].clone());
+            // the run that saved another result there may have left the list since: each result knows its own id,
+            // also one this window cannot open (version 0.0.1, a projected grid)
+            let there = store::identity(&Path::new(out).join(format!("{name}.zarr")))[0].clone();
             if there.is_string() && run["result_id"].is_string() && there != run["result_id"] {
                 return Err(format!("{name}.zarr is no longer the result of this run, another was saved there: remove this run without it").into());
             }
@@ -528,7 +529,8 @@ fn day(iso: &str) -> String {
 
 /// Bring the window to the front; when it was closed, it is built anew at `page`. After a crash or an
 /// update, the browser of the window before takes a moment to end and lets no other one open its data
-/// meanwhile: the window is then tried again, out of sight, for ten seconds.
+/// meanwhile: the window is then tried again, out of sight, twenty times. Not when the folder of its
+/// data cannot be made (0x8000FFFF): Edge has just shown a message of its own, as it would each time.
 fn show(app: &AppHandle, page: &str) {
     let mut config = app.config().app.windows[0].clone();
     config.url = WebviewUrl::App(page.into());
@@ -541,7 +543,7 @@ fn show(app: &AppHandle, page: &str) {
             Ok(_) if tries == 0 => return,
             Ok(_) => continue,
             Err(_) if tauri::webview_version().is_err() => return, // Tauri has just said that Windows lacks it
-            Err(e) if tries == 20 => return no_window(&e.to_string()),
+            Err(e) if tries == 20 || e.to_string().contains("0x8000FFFF") => return no_window(&e.to_string()),
             Err(_) => config.visible = false,
         }
         std::thread::sleep(Duration::from_millis(500));
@@ -784,6 +786,10 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("the window could not start: {e}");
+            if !background {
+                let folder = snowmappy_jobs::default_folder().unwrap_or_default();
+                no_window(&format!("{e}\nFolder of the runs: {}", folder.display()));
+            }
             ExitCode::FAILURE
         }
     }

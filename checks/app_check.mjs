@@ -26,14 +26,15 @@
 // with Windows; `autostart` gives the Run value, and the real one is left as it was. Once no run
 // is kept up to date (switched off from the command line) and the window is closed, SnowMapPy quits,
 // but not before a file it is saving is whole. Started while another browser still holds its
-// window's data, as after a crash, it opens once that one has ended. A run filled in and not
-// started waits in New run while other pages are looked at.
+// window's data, as after a crash, it opens once that one has ended; where it cannot make the
+// folder of its runs, it says so. A run filled in and not started waits in New run while other
+// pages are looked at, and the page of a run whose update ends reads everything again.
 // Screenshots of the real window go to checks/results/app-*.png.
 // The folder dialogs are the system's own and are not driven: the run is started by calling
 // the backend command directly. Windows notifications are not seen from here (checked by hand).
 // Exit 0 only if every step passes.
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { rm } from "node:fs/promises"; // rmSync gives up at once on a file still held
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -64,6 +65,7 @@ let reopened, holder; // the app again, and a copy that holds the data of its wi
 let socket, nextId = 0;
 const waiting = new Map();
 const errors = [];
+const asked = []; // the backend commands the window called, and when
 const send = (method, params = {}) =>
   new Promise((done, fail) => {
     waiting.set(++nextId, { done, fail });
@@ -114,6 +116,7 @@ const connect = async () => {
     const message = JSON.parse(data);
     if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.text);
     if (message.method === "Log.entryAdded" && message.params.entry.level === "error") errors.push(message.params.entry.text);
+    if (message.method === "Network.requestWillBeSent") asked.push([message.params.request.url.split("/").pop(), message.params.wallTime * 1000]);
     if (message.method === "Fetch.requestPaused") {
       const { requestId, request } = message.params;
       const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "Tauri-Response", "Tauri-Response": "ok", "Content-Type": "application/json" };
@@ -126,6 +129,7 @@ const connect = async () => {
   await send("Runtime.enable");
   await send("Log.enable");
   await send("Page.enable");
+  await send("Network.enable");
   // the debugging port names the page before it is there: a reload then would cancel its loading for good
   for (const end = Date.now() + 15_000; Date.now() < end && !(await page(`location.host === "tauri.localhost" && document.readyState === "complete"`).catch(() => false)); ) await sleep(100);
 };
@@ -425,6 +429,23 @@ try {
   await shot("kept-run");
   step("opening the run marks its new days seen", !!seen && readFileSync(join(tmp, "jobs", fid, "seen"), "utf8").trim() === "1", "no dot, no count");
 
+  // on the page of a run, all is read again once an update has ended, also a chosen day it held all along
+  cut(60);
+  const watched = await settled(await invoke("start_job", { request: { ...request, from_cached: followIn, name: "app_watched", threads: 0, follow: true } }), (r) => r?.state === "done");
+  await until(`((run) => run && (run.click(), true))([...document.querySelectorAll(".runs button")].find((b) => b.textContent.includes("app_watched")))`, 10);
+  await until(`!!document.querySelector(".explore:not([data-reading])")`, 20);
+  await type("#day-slider", 10);
+  const onMap = await shown(10);
+  cut(0);
+  await invoke("check_now");
+  const longer = await settled(watched.id, (r) => r?.state === "done" && r.follow?.updates === 1);
+  const over = statSync(join(tmp, "jobs", watched.id, "status.json")).mtimeMs;
+  await sleep(2000);
+  const readAgain = ["open_store", "render_day", "pixel_at", "region_series"].filter((command) => asked.some(([name, at]) => name === command && at >= over));
+  step("on the page of a run whose update has ended, the day, the pixel and the region are read again", !!onMap && longer.written > watched.written && readAgain.length === 4,
+    `${watched.written} days, then ${longer.written}: ${readAgain.join(", ")}`);
+  await invoke("set_follow", { id: watched.id, on: false });
+
   // the assistant screen: the server it names is real, and the entry is the one to paste
   await click("Connect an AI assistant");
   const server = await page(`window.__TAURI_INTERNALS__.invoke("assistant_server", { folders: [] })`);
@@ -518,6 +539,14 @@ try {
   const whole = existsSync(closing) && readFileSync(closing).equals(readFileSync(plain));
   step("the window closed while a file is saved: the file is whole, then SnowMapPy quits", !early2 && whole && reopened.exitCode === 0, `ended with ${reopened.exitCode}`);
 
+  // a start that cannot make the folder of its runs says so in a message, instead of ending without a word
+  const barred = spawn(program, [], { env: { ...env, SNOWMAPPY_JOBS: join(plain, "jobs") }, stdio: "ignore" });
+  let message = "";
+  for (const end = Date.now() + 20_000; Date.now() < end && !message; )
+    message = spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${barred.pid}).MainWindowTitle`], { encoding: "utf8" }).stdout.trim();
+  spawnSync("taskkill", ["/pid", String(barred.pid), "/t", "/f"]);
+  step("a start that cannot make the folder of its runs says so", message === "SnowMapPy", `a message named "${message}"`);
+
   step("no error in the window's console", errors.length === 0, errors.slice(0, 2).join("; "));
 } catch (e) {
   step("the check itself", false, String(e));
@@ -528,4 +557,4 @@ try {
   await sleep(500);
   if (!process.argv.includes("--keep")) try { await rm(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { console.log(`left behind: ${tmp}`); }
 }
-process.exit(results.length === 36 && results.every(Boolean) ? 0 : 1);
+process.exit(results.length === 38 && results.every(Boolean) ? 0 : 1);
